@@ -1,0 +1,3471 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<title>CPBL 2026 & WBC 2026 策略投打對決・雙聯盟旗艦版</title>
+<style>
+  :root {
+    --bg: #050912;
+    --panel: #0c1424;
+    --panel-2: #121d33;
+    --panel-3: #182744;
+    --border: #233352;
+    --border-bright: #3b5380;
+    --blue: #2563eb;
+    --blue-light: #38bdf8;
+    --orange: #f97316;
+    --orange-dark: #ea580c;
+    --gold: #fbbf24;
+    --red: #e11d48;
+    --green: #10b981;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    width: 100%;
+    min-height: 100dvh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    overflow-x: hidden;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    outline: none;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .hidden { display: none !important; pointer-events: none !important; }
+
+  /* Team Color Dot Badge */
+  .team-dot {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    box-shadow: 0 0 0 1.5px rgba(255,255,255,0.45);
+  }
+
+  /* ==================== 1. HOME DUAL-LEAGUE PORTAL ==================== */
+  #portalScreen {
+    min-height: 100dvh;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 18px 14px;
+    background: radial-gradient(circle at 50% 15%, #17274a 0%, #050912 74%);
+    position: relative;
+    z-index: 10;
+  }
+  .portal-frame {
+    width: 100%;
+    max-width: 1120px;
+    background: rgba(12, 20, 36, 0.92);
+    border: 1px solid var(--border-bright);
+    border-radius: 22px;
+    padding: 26px 22px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+  }
+  .portal-badge {
+    border: 1px solid rgba(251, 191, 36, 0.6);
+    background: rgba(251, 191, 36, 0.14);
+    color: var(--gold);
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 1.5px;
+    padding: 5px 14px;
+    border-radius: 999px;
+  }
+  .portal-title {
+    margin: 0;
+    font-size: clamp(22px, 4.2vw, 36px);
+    font-weight: 900;
+    text-align: center;
+    color: #fff;
+  }
+  .portal-sub {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+    text-align: center;
+  }
+  .portal-stats-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    background: #080e1c;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 7px 14px;
+    font-size: 11.5px;
+    color: #cbd5e1;
+  }
+  .portal-stats-bar strong { color: var(--gold); }
+
+  .portal-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    width: 100%;
+    align-items: stretch;
+  }
+  @media (max-width: 720px) {
+    .portal-cards { grid-template-columns: 1fr; }
+  }
+  .portal-col {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    height: 100%;
+  }
+  .league-card {
+    flex: 1;
+    background: var(--panel-2);
+    border: 1.5px solid var(--border);
+    border-radius: 18px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    transition: transform 0.15s ease, border-color 0.15s ease;
+  }
+  .league-card:hover { transform: translateY(-2px); border-color: var(--blue-light); }
+  .league-card.wbc:hover { border-color: var(--orange); }
+  .lc-head-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .lc-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .lc-icon {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    background: #1e293b;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+  .lc-pill {
+    font-size: 11px; font-weight: 800;
+    padding: 4px 12px; border-radius: 999px;
+    background: rgba(56, 189, 248, 0.15);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: var(--blue-light);
+  }
+  .league-card.wbc .lc-pill {
+    background: rgba(251, 191, 36, 0.15);
+    border-color: rgba(251, 191, 36, 0.45);
+    color: var(--gold);
+  }
+  .lc-title { font-size: 20px; font-weight: 900; margin: 0; }
+  .lc-desc { font-size: 12.5px; color: var(--muted); line-height: 1.55; margin: 0; min-height: 58px; }
+  .lc-foot-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .lc-teams-bar {
+    background: #080e1c;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 11.5px;
+    color: #cbd5e1;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .btn-portal-main {
+    width: 100%;
+    padding: 13px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 800;
+    color: #fff;
+    background: linear-gradient(90deg, #2563eb, #1d4ed8);
+    text-align: center;
+  }
+  .btn-portal-main.wbc {
+    background: linear-gradient(90deg, #f97316, #ea580c);
+  }
+  .btn-portal-bottom {
+    width: 100%;
+    padding: 14px;
+    border-radius: 14px;
+    font-size: 15px;
+    font-weight: 900;
+    color: #fff;
+    background: linear-gradient(90deg, #0284c7, #2563eb);
+    box-shadow: 0 6px 20px rgba(37, 99, 235, 0.32);
+  }
+  .btn-portal-bottom.wbc {
+    background: linear-gradient(90deg, #f59e0b, #ea580c);
+    box-shadow: 0 6px 20px rgba(234, 88, 12, 0.32);
+  }
+
+  /* ==================== 2. TEAM LOBBY ==================== */
+  #lobbyScreen {
+    min-height: 100dvh;
+    width: 100%;
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .lobby-header {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .btn-back {
+    background: var(--panel-3);
+    border: 1px solid var(--border-bright);
+    color: #fff;
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .lobby-title-wrap { text-align: center; }
+  .lobby-title-wrap h2 { margin: 0; font-size: 18px; font-weight: 900; }
+  .lobby-title-wrap p { margin: 2px 0 0; font-size: 11px; color: var(--muted); }
+
+  .lobby-toolbar {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12px;
+  }
+  .pill-group {
+    display: inline-flex;
+    background: #080d1a;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 3px;
+    gap: 4px;
+  }
+  .pill-btn {
+    background: transparent;
+    color: var(--muted);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .pill-btn.active {
+    background: var(--blue);
+    color: #fff;
+  }
+  .btn-swap {
+    background: rgba(16, 185, 129, 0.16);
+    border: 1px solid rgba(16, 185, 129, 0.5);
+    color: #34d399;
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 800;
+  }
+
+  .lobby-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    flex: 1;
+  }
+  @media (max-width: 820px) {
+    .lobby-grid { grid-template-columns: 1fr; }
+  }
+  .lobby-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .box-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 800;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .role-badge {
+    font-size: 11px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.18);
+    color: #34d399;
+    border: 1px solid rgba(16, 185, 129, 0.45);
+  }
+  .role-badge.p2 {
+    background: rgba(249, 115, 22, 0.18);
+    color: #fdba74;
+    border-color: rgba(249, 115, 22, 0.45);
+  }
+  .role-badge.cpu {
+    background: rgba(56, 189, 248, 0.16);
+    color: var(--blue-light);
+    border-color: rgba(56, 189, 248, 0.45);
+  }
+  .team-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .team-card {
+    background: var(--panel-2);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+    color: var(--text);
+    text-align: left;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .team-card.selected {
+    border-color: var(--gold);
+    background: rgba(251, 191, 36, 0.1);
+  }
+  .tc-name {
+    font-weight: 800;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .tc-cheer { font-size: 11px; color: #f87171; margin-top: 2px; }
+  .tc-tag {
+    font-size: 10px; font-weight: 800;
+    padding: 2px 7px; border-radius: 6px;
+    background: rgba(251, 191, 36, 0.2);
+    color: var(--gold);
+    border: 1px solid var(--gold);
+  }
+
+  .lineup-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .lp-chip {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 11px;
+    color: #e2e8f0;
+  }
+  .pitcher-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 11.5px;
+  }
+  .p-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #090f1d;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    gap: 8px;
+  }
+  .p-row.sp-selected {
+    border-color: var(--blue-light);
+    background: rgba(56, 189, 248, 0.1);
+  }
+  .diff-row {
+    display: inline-flex;
+    gap: 4px;
+  }
+  .diff-btn {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 4px 9px;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .diff-btn.active {
+    background: var(--orange);
+    border-color: var(--gold);
+    color: #fff;
+  }
+  .btn-play-ball {
+    background: linear-gradient(90deg, #10b981, #059669);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 900;
+    padding: 14px;
+    border-radius: 14px;
+    width: 100%;
+    box-shadow: 0 8px 24px rgba(16, 185, 129, 0.35);
+  }
+
+  /* ==================== 3. FULL-SCREEN BATTLE ARENA ==================== */
+  #gameScreen {
+    min-height: 100dvh;
+    width: 100%;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  #gameScreen.flipped-dir {
+    transform: rotate(180deg);
+  }
+
+  .battle-layout {
+    display: grid;
+    grid-template-columns: minmax(280px, 318px) 1fr minmax(280px, 318px);
+    gap: 6px;
+    flex: 1;
+    width: 100%;
+    align-items: stretch;
+  }
+  @media (max-width: 1024px) and (orientation: portrait), (max-width: 860px) {
+    .battle-layout {
+      grid-template-columns: 1fr;
+    }
+    .center-col { order: 1; }
+    #pitcherPanel { order: 2; }
+    #batterPanel { order: 3; }
+    .side-panel.is-masked-portrait {
+      display: none !important;
+    }
+  }
+
+  .side-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 10px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    position: relative;
+  }
+
+  /* Diagonal Striped Anti-Cheat / Handoff Cover */
+  .side-panel.is-panel-masked > *:not(.privacy-cover) {
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+  .privacy-cover {
+    position: absolute;
+    inset: 0;
+    border-radius: 16px;
+    z-index: 45;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+    gap: 12px;
+    background: repeating-linear-gradient(
+      -45deg,
+      #0a1120,
+      #0a1120 14px,
+      #111b30 14px,
+      #111b30 28px
+    );
+    border: 1.5px solid var(--border-bright);
+  }
+  .btn-handoff-confirm {
+    background: linear-gradient(90deg, #10b981, #059669);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 900;
+    padding: 11px 16px;
+    border-radius: 11px;
+    box-shadow: 0 6px 18px rgba(16, 185, 129, 0.35);
+  }
+
+  .sp-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-bullpen-top {
+    background: var(--panel-3);
+    border: 1px solid var(--border-bright);
+    color: #e2e8f0;
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .info-card {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+  }
+  .warn-banner {
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 11px;
+    font-weight: 800;
+    text-align: center;
+  }
+  .warn-banner.low40 {
+    background: rgba(245, 158, 11, 0.2);
+    border: 1px solid #f59e0b;
+    color: #fbbf24;
+  }
+  .warn-banner.crit10 {
+    background: rgba(225, 29, 72, 0.3);
+    border: 1.5px solid #f43f5e;
+    color: #fda4af;
+    animation: pulseWarn 1s infinite alternate;
+  }
+  @keyframes pulseWarn {
+    from { opacity: 0.78; }
+    to { opacity: 1; }
+  }
+
+  /* Animated Cheerleader Card */
+  .rally-card {
+    background: #080e1c;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 11px;
+  }
+  .rally-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px;
+  }
+  .cheer-dancers {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 13px;
+  }
+  .cheer-dancer {
+    display: inline-block;
+    animation: cheerBounce 0.65s infinite alternate ease-in-out;
+  }
+  .cheer-dancer:nth-child(2) { animation-delay: 0.2s; }
+  .cheer-dancer:nth-child(3) { animation-delay: 0.4s; }
+  .rally-card.hyped .cheer-dancer {
+    animation-duration: 0.32s;
+  }
+  @keyframes cheerBounce {
+    0%   { transform: translateY(0) rotate(-8deg) scale(1); }
+    100% { transform: translateY(-3px) rotate(10deg) scale(1.12); }
+  }
+  .rally-status-pill {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(251, 191, 36, 0.14);
+    border: 1px solid rgba(251, 191, 36, 0.4);
+    color: var(--gold);
+  }
+  .rally-btn {
+    background: var(--panel-2);
+    border: 1px solid var(--border-bright);
+    color: #e2e8f0;
+    border-radius: 7px;
+    padding: 5px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+  }
+  .rally-btn.active {
+    background: rgba(251, 191, 36, 0.22);
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  .tri-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+  }
+  .tri-btn {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: #cbd5e1;
+    border-radius: 8px;
+    padding: 6px 4px;
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+  }
+  .tri-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .sec-label {
+    font-size: 11px;
+    font-weight: 800;
+    color: #cbd5e1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* 3x3 Pitch Grid */
+  .pitch-grid-3x3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+  }
+  .p-cell-btn {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: #e2e8f0;
+    border-radius: 8px;
+    padding: 6px 3px;
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+    min-height: 31px;
+  }
+  .p-cell-btn.selected {
+    background: #0284c7;
+    border-color: #38bdf8;
+    color: #fff;
+  }
+
+  /* 2x2 Grid */
+  .grid-2x2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+  }
+  .opt-btn {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: #cbd5e1;
+    border-radius: 8px;
+    padding: 7px 5px;
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+  }
+  .opt-btn.selected {
+    background: #0284c7;
+    border-color: #38bdf8;
+    color: #fff;
+  }
+  .opt-btn.bat-sel {
+    background: rgba(245, 158, 11, 0.22);
+    border-color: var(--gold);
+    color: #fde68a;
+  }
+
+  /* 5x5 Zone Grid */
+  .zone-container {
+    display: flex;
+    justify-content: center;
+  }
+  .zone-5x5 {
+    display: grid;
+    grid-template-columns: repeat(5, 34px);
+    grid-template-rows: repeat(5, 29px);
+    gap: 3px;
+    background: #070b14;
+    padding: 5px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+  .z-box {
+    background: #131c2e;
+    border: 1px solid #243352;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 900;
+    color: #475569;
+  }
+  .z-box.strike {
+    background: #17273b;
+    border-color: #2f4d6e;
+  }
+  .z-box.pitch-aim {
+    background: #dc2626 !important;
+    border-color: #f87171 !important;
+    color: #fff !important;
+  }
+  .z-box.pitch-land {
+    box-shadow: inset 0 0 0 2px #fbbf24;
+  }
+  .z-box.bat-aim {
+    background: #f59e0b !important;
+    border-color: #fde047 !important;
+    color: #090d16 !important;
+  }
+
+  .btn-lock-pitch {
+    background: linear-gradient(90deg, #e11d48, #be123c);
+    color: #fff;
+    font-weight: 900;
+    font-size: 13px;
+    padding: 10px;
+    border-radius: 10px;
+    margin-top: auto;
+  }
+  .btn-lock-bat {
+    background: linear-gradient(90deg, #f97316, #ea580c);
+    color: #fff;
+    font-weight: 900;
+    font-size: 13.5px;
+    padding: 11px;
+    border-radius: 10px;
+    margin-top: auto;
+  }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* Center Column */
+  .center-col {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  .top-hud-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 7px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .sb-row {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 8px;
+  }
+  .sb-team-box {
+    background: #080e1c;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 6px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 900;
+    font-size: 13px;
+  }
+  .sb-team-id {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .sb-score { color: var(--gold); font-size: 16px; }
+  .sb-inning-pill {
+    background: linear-gradient(90deg, #ea580c, #d97706);
+    color: #fff;
+    font-weight: 900;
+    font-size: 12px;
+    padding: 6px 12px;
+    border-radius: 9px;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .util-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .util-btn {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: #e2e8f0;
+    border-radius: 8px;
+    padding: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .stadium-wrapper {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 7px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    flex: 1;
+  }
+  .stadium-inner {
+    position: relative;
+    width: 100%;
+    flex: 1;
+    min-height: 250px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #0a1428;
+    border: 1px solid var(--border);
+    display: flex;
+  }
+  canvas#stadiumCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .stadium-top-overlay {
+    position: absolute;
+    top: 8px; left: 10px; right: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+  }
+  .matchup-text {
+    font-size: 12px;
+    font-weight: 800;
+    color: #f8fafc;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.85);
+    background: rgba(9, 14, 26, 0.72);
+    padding: 4px 10px;
+    border-radius: 7px;
+    border: 1px solid rgba(59, 83, 128, 0.5);
+  }
+  .turn-pill {
+    background: rgba(16, 185, 129, 0.22);
+    border: 1px solid #10b981;
+    color: #34d399;
+    padding: 4px 10px;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 800;
+    margin-left: auto;
+  }
+
+  /* ==================== 2026 AWB TV BROADCAST SCOREBUG (BELOW FIELD) ==================== */
+  .awb-scorebug {
+    width: 100%;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1.5px solid #94a3b8;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.5);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  }
+  .awb-top {
+    background: linear-gradient(125deg, #f8fafc 0%, #f1f5f9 62%, #e2e8f0 62.3%, #cbd5e1 100%);
+    color: #082442;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    padding: 7px 14px;
+    border-bottom: 1.5px solid #94a3b8;
+  }
+  .awb-inn-out {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1px;
+  }
+  .awb-inn-line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 19px;
+    font-weight: 900;
+    line-height: 1.05;
+    color: #082442;
+  }
+  .awb-out-line {
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 0.6px;
+    color: #0f172a;
+  }
+  .awb-diamond-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .awb-diamond-svg {
+    width: 64px;
+    height: 44px;
+  }
+  .awb-bs-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 4px;
+  }
+  .awb-bs-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 13px;
+    font-weight: 900;
+    color: #082442;
+  }
+  .awb-circle {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    border: 1.8px solid #082442;
+    background: transparent;
+    display: inline-block;
+  }
+  .awb-circle.b.on { background: #16a34a; border-color: #15803d; }
+  .awb-circle.s.on { background: #eab308; border-color: #ca8a04; }
+
+  .awb-mid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: 48px;
+  }
+  @media (max-width: 540px) {
+    .awb-mid { grid-template-columns: 1fr; }
+  }
+  /* Left Batter Plate */
+  .awb-batter-plate {
+    background: #cbd5e1;
+    color: #0f172a;
+    padding: 6px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    border-right: 1px solid #94a3b8;
+  }
+  .awb-bat-main {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .awb-bat-name {
+    font-size: 13px;
+    font-weight: 900;
+    color: #082442;
+    white-space: normal;
+    word-break: keep-all;
+  }
+  .awb-bat-today {
+    font-size: 11px;
+    font-weight: 700;
+    color: #334155;
+    white-space: normal;
+  }
+  .awb-bat-avg {
+    font-size: 12.5px;
+    font-weight: 900;
+    color: #082442;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  /* Right Pitcher Plate (Navy + Gold Tag) */
+  .awb-pitcher-plate {
+    background: #082442;
+    color: #ffffff;
+    padding: 6px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .awb-pit-left {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .awb-pit-top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .awb-role-tag {
+    background: #eab308;
+    color: #082442;
+    font-size: 10.5px;
+    font-weight: 900;
+    padding: 1px 6px;
+    border-radius: 3px;
+    letter-spacing: 0.5px;
+  }
+  .awb-pit-name {
+    font-size: 13.5px;
+    font-weight: 900;
+    color: #ffffff;
+  }
+  .awb-pit-pitch {
+    font-size: 11px;
+    font-weight: 700;
+    color: #fde047;
+    white-space: normal;
+  }
+  .awb-pit-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    white-space: nowrap;
+  }
+  .awb-pit-count {
+    font-size: 13px;
+    font-weight: 900;
+    color: #ffffff;
+  }
+  .awb-pit-spd {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #7dd3fc;
+  }
+
+  .awb-bottom-banner {
+    background: #e2e8f0;
+    color: #082442;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 1.5px;
+    padding: 3px 8px;
+    border-top: 1px solid #94a3b8;
+  }
+
+  .play-log-bar {
+    background: #080e1c;
+    border: 1px solid rgba(251, 191, 36, 0.45);
+    border-radius: 9px;
+    padding: 8px 12px;
+    font-size: 12.5px;
+    font-weight: 800;
+    text-align: center;
+    color: #fde047;
+    line-height: 1.45;
+    white-space: normal;
+    word-break: break-word;
+  }
+
+  /* Bullpen & Summary Modals */
+  .modal-mask {
+    position: fixed;
+    inset: 0;
+    background: rgba(3, 7, 18, 0.86);
+    z-index: 95;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-box {
+    background: var(--panel);
+    border: 1.5px solid var(--border-bright);
+    border-radius: 16px;
+    padding: 16px;
+    width: 100%;
+    max-width: 480px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .bp-choice {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    color: var(--text);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    text-align: left;
+    font-size: 12.5px;
+  }
+</style>
+
+<meta name="theme-color" content="#050912">
+<meta name="application-name" content="棒球策略對決">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icons/icon-180.png">
+
+</head>
+<body>
+
+<!-- ==================== 1. HOME DUAL-LEAGUE PORTAL ==================== -->
+<section id="portalScreen">
+  <div class="portal-frame">
+    <div class="portal-badge">2026 BASEBALL STRATEGY SIMULATION</div>
+    <h1 class="portal-title">⚾ 策略投打對決・雙聯盟旗艦版</h1>
+    <p class="portal-sub">手機・平板全尺寸離線可玩｜請先選擇欲遊玩的棒球聯盟（內建本機合成音效與戰績自動存檔）</p>
+    <div class="portal-stats-bar" id="careerStatsBar">
+      <span>🏆 總勝場：<strong id="statWins">0</strong></span>
+      <span>・</span>
+      <span>⚾ 總出賽：<strong id="statGames">0</strong></span>
+      <span>・</span>
+      <span>🎆 單場最高得分：<strong id="statHighScore">0</strong></span>
+    </div>
+
+    <div class="portal-cards">
+      <!-- CPBL 2026 -->
+      <div class="portal-col">
+        <div class="league-card cpbl" data-enter-league="cpbl">
+          <div class="lc-head-group">
+            <div class="lc-top">
+              <div class="lc-icon">⚾</div>
+              <span class="lc-pill">CPBL 中華職棒</span>
+            </div>
+            <h2 class="lc-title">CPBL 中華職棒 2026</h2>
+            <p class="lc-desc">收錄中職六隊最新 1～9 棒先發打線、30 位五大牛棚定位投手、專屬 ★ 招牌球種（含徐若熙 ★叉指變速球）與六隊啦啦隊應援技。</p>
+          </div>
+          <div class="lc-foot-group">
+            <div class="lc-teams-bar">
+              <span><i class="team-dot" style="background:#facc15;"></i> 中信兄弟</span>
+              <span><i class="team-dot" style="background:#f97316;"></i> 統一獅</span>
+              <span><i class="team-dot" style="background:#be123c;"></i> 樂天桃猿</span>
+              <span><i class="team-dot" style="background:#ef4444;"></i> 味全龍</span>
+              <span><i class="team-dot" style="background:#3b82f6;"></i> 富邦悍將</span>
+              <span><i class="team-dot" style="background:#10b981;"></i> 台鋼雄鷹</span>
+            </div>
+            <button type="button" class="btn-portal-main" data-enter-league="cpbl">點擊進入 CPBL 中華職棒 →</button>
+          </div>
+        </div>
+        <button type="button" class="btn-portal-bottom" data-enter-league="cpbl">⚾ 進入 CPBL 中華職棒大廳</button>
+      </div>
+
+      <!-- WBC 2026 -->
+      <div class="portal-col">
+        <div class="league-card wbc" data-enter-league="wbc">
+          <div class="lc-head-group">
+            <div class="lc-top">
+              <div class="lc-icon">🌏</div>
+              <span class="lc-pill">WBC 世界棒球經典賽</span>
+            </div>
+            <h2 class="lc-title">WBC 2026 世界棒球經典賽</h2>
+            <p class="lc-desc">集結 2026 經典賽六大強權國家隊完整陣容、30 位王牌投手全配球 ★ 招牌強化（含徐若熙 ★叉指變速球）與國家隊主場應援。</p>
+          </div>
+          <div class="lc-foot-group">
+            <div class="lc-teams-bar">🇹🇼 中華隊・🇯🇵 日本武士隊・🇰🇷 韓國隊・🇺🇸 美國隊・🇩🇴 多明尼加・🇻🇪 委內瑞拉</div>
+            <button type="button" class="btn-portal-main wbc" data-enter-league="wbc">點擊進入 WBC 2026 經典賽 →</button>
+          </div>
+        </div>
+        <button type="button" class="btn-portal-bottom wbc" data-enter-league="wbc">🌏 進入 WBC 經典賽大廳</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 2. TEAM SELECTION LOBBY ==================== -->
+<section id="lobbyScreen" class="hidden">
+  <div class="lobby-header">
+    <button type="button" class="btn-back" id="btnBackPortal">🏠 返回首頁切換聯盟</button>
+    <div class="lobby-title-wrap">
+      <h2 id="lobbyLeagueTitle">⚾ CPBL 2026 中華職棒投打對決</h2>
+      <p>最新打線與五大牛棚・球種變化位移・蝴蝶球紅心規則・觸擊短打與盜壘心理戰</p>
+    </div>
+    <button type="button" class="btn-back" id="lobbySoundBtn">🔊 音效：開</button>
+  </div>
+
+  <div class="lobby-toolbar">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <span style="color:var(--muted);font-weight:700;">對戰模式：</span>
+      <div class="pill-group" id="modeGroup">
+        <button type="button" class="pill-btn active" data-mode="cpu">1P vs CPU</button>
+        <button type="button" class="pill-btn" data-mode="pvp">1P vs 2P (同機雙人)</button>
+      </div>
+    </div>
+
+    <button type="button" class="btn-swap" id="btnSwapSides">⇄ 互換先攻/後攻 (客/主場)</button>
+
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <span style="color:var(--muted);font-weight:700;">局數：</span>
+      <div class="pill-group" id="inningGroup">
+        <button type="button" class="pill-btn" data-inn="1">1 局</button>
+        <button type="button" class="pill-btn active" data-inn="3">3 局</button>
+        <button type="button" class="pill-btn" data-inn="6">6 局</button>
+        <button type="button" class="pill-btn" data-inn="9">9 局</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="lobby-grid">
+    <!-- Away Team -->
+    <div class="lobby-box">
+      <div class="box-head">
+        <span>⚔️ 客隊 (1局上先攻) <span class="role-badge" id="awayRoleBadge">1P 玩家操控</span></span>
+        <span id="awayHeaderName" style="color:var(--blue-light);display:inline-flex;align-items:center;gap:6px;">中信兄弟</span>
+      </div>
+      <div class="team-grid" id="awayTeamGrid"></div>
+    </div>
+
+    <!-- Home Team -->
+    <div class="lobby-box">
+      <div class="box-head">
+        <span>🏟️ 主隊 (1局下後攻) <span class="role-badge cpu" id="homeRoleBadge">CPU 電腦操控</span></span>
+        <span id="homeHeaderName" style="color:var(--gold);display:inline-flex;align-items:center;gap:6px;">味全龍</span>
+      </div>
+      <div class="team-grid" id="homeTeamGrid"></div>
+    </div>
+
+    <!-- Away Roster Preview -->
+    <div class="lobby-box">
+      <div class="box-head">
+        <span id="awayRosterTitle" style="display:inline-flex;align-items:center;gap:6px;">中信兄弟 (1P)</span>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div class="diff-row hidden" id="awayDiffGroup">
+            <button type="button" class="diff-btn" data-diff="easy">🌱 新秀</button>
+            <button type="button" class="diff-btn active" data-diff="normal">⚾ 職棒</button>
+            <button type="button" class="diff-btn" data-diff="hard">🔥 傳奇</button>
+          </div>
+          <span id="awayCheerLabel" style="font-size:11px;color:#f87171;">📣 Passion Sisters</span>
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--muted);">1～9 棒先發打線：</div>
+      <div class="lineup-pills" id="awayLineupPills"></div>
+      <div style="font-size:11px;color:var(--muted);" id="awaySpHint">五大牛棚投手（先發開局體力 40%）：</div>
+      <div class="pitcher-rows" id="awayPitcherRows"></div>
+    </div>
+
+    <!-- Home Roster Preview -->
+    <div class="lobby-box">
+      <div class="box-head">
+        <span id="homeRosterTitle" style="display:inline-flex;align-items:center;gap:6px;">味全龍 (CPU)</span>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div class="diff-row" id="homeDiffGroup">
+            <button type="button" class="diff-btn" data-diff="easy">🌱 新秀</button>
+            <button type="button" class="diff-btn active" data-diff="normal">⚾ 職棒</button>
+            <button type="button" class="diff-btn" data-diff="hard">🔥 傳奇</button>
+          </div>
+          <span id="homeCheerLabel" style="font-size:11px;color:#f87171;">📣 Dragon Beauties</span>
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--muted);">1～9 棒先發打線：</div>
+      <div class="lineup-pills" id="homeLineupPills"></div>
+      <div style="font-size:11px;color:var(--muted);" id="homeSpHint">五大牛棚投手（先發開局體力 40%）：</div>
+      <div class="pitcher-rows" id="homePitcherRows"></div>
+    </div>
+  </div>
+
+  <button type="button" class="btn-play-ball" id="btnStartMatch">⚾ 開始對決（進入球場）</button>
+</section>
+
+<!-- ==================== 3. BATTLE ARENA ==================== -->
+<section id="gameScreen" class="hidden">
+  <div class="battle-layout">
+
+    <!-- LEFT: PITCHER & DEFENSE PANEL -->
+    <div class="side-panel" id="pitcherPanel">
+      <div class="privacy-cover hidden" id="pitcherPrivacyCover">
+        <div style="font-size:32px;" id="pitcherCoverIcon">🛡️</div>
+        <strong style="font-size:15px;color:#fff;" id="pitcherCoverTitle">守備配球保密中</strong>
+        <span style="font-size:12px;color:var(--muted);line-height:1.55;" id="pitcherCoverDesc">目前為打擊策略設定階段，配球資訊已隱藏防偷看。</span>
+        <button type="button" class="btn-handoff-confirm hidden" id="btnHandoffToPitcher">👋 交棒確認：切換至守備投球方</button>
+      </div>
+
+      <div class="sp-header">
+        <span style="font-size:12px;font-weight:900;color:var(--blue-light);display:inline-flex;align-items:center;gap:6px;" id="defSideLabel">守備投球方</span>
+        <button type="button" class="btn-bullpen-top" id="btnOpenBullpen">🔄 牛棚換投</button>
+      </div>
+
+      <div class="info-card">
+        <div>
+          <strong style="font-size:14px;" id="pitcherNameText">投手 (SP)</strong>
+          <div style="font-size:11px;color:var(--muted);" id="pitcherAceText">王牌先發 | ★招牌球</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:12px;font-weight:800;color:var(--blue-light);" id="pitcherHandSpd">右投・150km/h</div>
+          <div style="font-size:12px;font-weight:900;" id="pitcherStamText">體力 40%</div>
+        </div>
+      </div>
+
+      <div class="warn-banner low40 hidden" id="warnLow40">⚠️ 投手體力低於 40%！控球與變化幅度開始下降</div>
+      <div class="warn-banner crit10 hidden" id="warnCrit10">🚨 投手體力不大於 10%！控球嚴重失準，請立即換投！</div>
+
+      <div class="rally-card" id="defRallyCard">
+        <div class="rally-top">
+          <span style="color:#f87171;font-weight:800;" id="defCheerName">📣 啦啦隊應援團</span>
+          <span class="cheer-dancers"><i class="cheer-dancer">💃</i><i class="cheer-dancer">📣</i><i class="cheer-dancer">💃</i></span>
+          <span class="rally-status-pill" id="defRallyStatus">應援待命</span>
+          <span style="color:var(--gold);font-weight:800;" id="defMomentumText">氣勢 20%</span>
+        </div>
+        <button type="button" class="rally-btn" id="btnDefRally">⚡ 三振應援・壓制打者力量 (20%/100%)</button>
+      </div>
+
+      <div class="tri-row">
+        <button type="button" class="tri-btn" id="btnPick1">⚡ 牽制一壘</button>
+        <button type="button" class="tri-btn" id="btnPick2">⚡ 牽制二壘</button>
+        <button type="button" class="tri-btn" id="btnPitchout">防盜吊球 0/2</button>
+      </div>
+
+      <div class="sec-label"><span>1. 選擇球種 (★為招牌強化球)</span></div>
+      <div class="pitch-grid-3x3" id="pitchGrid3x3"></div>
+
+      <div class="sec-label">
+        <span>2. 進壘點 (5×5)</span>
+        <span style="color:#f87171;font-size:10.5px;">紅=瞄準 / 黃框=落點</span>
+      </div>
+      <div class="zone-container">
+        <div class="zone-5x5" id="pitchZone5x5"></div>
+      </div>
+
+      <div class="sec-label"><span>3. 守備佈陣</span></div>
+      <div class="grid-2x2" id="shiftGrid2x2">
+        <button type="button" class="opt-btn selected" data-shift="normal">標準守備</button>
+        <button type="button" class="opt-btn" data-shift="infield_in">內野趨前(防短打)</button>
+        <button type="button" class="opt-btn" data-shift="pull">強力拉打佈陣</button>
+        <button type="button" class="opt-btn" data-shift="deep">防止長打深遠</button>
+      </div>
+
+      <button type="button" class="btn-lock-pitch" id="btnLockPitch">🔒 鎖定配球</button>
+    </div>
+
+    <!-- CENTER: SCOREBOARD + STADIUM + AWB SCOREBUG + PLAY-BY-PLAY -->
+    <div class="center-col">
+      <div class="top-hud-card">
+        <div class="sb-row">
+          <div class="sb-team-box">
+            <span class="sb-team-id" id="sbAwayLabel">[1P] 客隊</span>
+            <span class="sb-score" id="sbAwayScore">0</span>
+          </div>
+          <div class="sb-inning-pill" id="sbInningPill">1局上 ⚾ 職棒</div>
+          <div class="sb-team-box">
+            <span class="sb-score" id="sbHomeScore">0</span>
+            <span class="sb-team-id" id="sbHomeLabel">主隊 [CPU]</span>
+          </div>
+        </div>
+        <div class="util-row">
+          <button type="button" class="util-btn" id="gameSoundBtn">🔊 音效：開</button>
+          <button type="button" class="util-btn" id="btnToggleFlip">🔄 切換方向</button>
+          <button type="button" class="util-btn" id="btnReturnLobby">🏟️ 重選隊伍</button>
+        </div>
+      </div>
+
+      <div class="stadium-wrapper">
+        <div class="stadium-inner" id="stadiumBox">
+          <canvas id="stadiumCanvas" width="760" height="440"></canvas>
+          <div class="stadium-top-overlay">
+            <span class="matchup-text" id="matchupHeadline">投手 vs 1棒 打者</span>
+            <span class="turn-pill" id="turnStatusPill">1P 進攻打擊中</span>
+          </div>
+        </div>
+
+        <!-- 2026 AWB TV BROADCAST SCOREBUG (BELOW STADIUM) -->
+        <div class="awb-scorebug">
+          <div class="awb-top">
+            <div class="awb-inn-out">
+              <div class="awb-inn-line">
+                <span id="awbTri">▲</span>
+                <span id="awbInnNum">1</span>
+              </div>
+              <div class="awb-out-line" id="awbOutText">0 OUT</div>
+            </div>
+
+            <div class="awb-diamond-wrap">
+              <svg class="awb-diamond-svg" viewBox="0 0 84 56">
+                <polygon id="awbBase2" points="42,5 54,17 42,29 30,17" fill="#ffffff" stroke="#082442" stroke-width="2.4"/>
+                <polygon id="awbBase3" points="23,23 35,35 23,47 11,35" fill="#ffffff" stroke="#082442" stroke-width="2.4"/>
+                <polygon id="awbBase1" points="61,23 73,35 61,47 49,35" fill="#ffffff" stroke="#082442" stroke-width="2.4"/>
+              </svg>
+            </div>
+
+            <div class="awb-bs-wrap">
+              <div class="awb-bs-row">
+                <span>B</span>
+                <i class="awb-circle b" id="awbB1"></i>
+                <i class="awb-circle b" id="awbB2"></i>
+                <i class="awb-circle b" id="awbB3"></i>
+              </div>
+              <div class="awb-bs-row">
+                <span>S</span>
+                <i class="awb-circle s" id="awbS1"></i>
+                <i class="awb-circle s" id="awbS2"></i>
+              </div>
+            </div>
+          </div>
+
+          <div class="awb-mid">
+            <div class="awb-batter-plate">
+              <div class="awb-bat-main">
+                <div class="awb-bat-name" id="awbBatName">1棒 打者 (LF)</div>
+                <div class="awb-bat-today" id="awbBatToday">今日成績：首打席</div>
+              </div>
+              <div class="awb-bat-avg" id="awbBatAvg">打擊率 .000</div>
+            </div>
+
+            <div class="awb-pitcher-plate">
+              <div class="awb-pit-left">
+                <div class="awb-pit-top">
+                  <span class="awb-role-tag" id="awbPitRole">SP</span>
+                  <span class="awb-pit-name" id="awbPitName">投手</span>
+                </div>
+                <div class="awb-pit-pitch" id="awbPitPitch">配球保密中・待投出揭曉</div>
+              </div>
+              <div class="awb-pit-right">
+                <div class="awb-pit-count" id="awbPitCount">P: 0</div>
+                <div class="awb-pit-spd" id="awbPitSpd">-- km/h</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="awb-bottom-banner" id="awbLeagueBanner">2026 CPBL | CHAMPIONSHIP</div>
+        </div>
+
+        <!-- LIVE PLAY-BY-PLAY TICKER BELOW SCOREBUG -->
+        <div class="play-log-bar" id="playLogBar">比賽開始！請選擇投打策略！</div>
+      </div>
+    </div>
+
+    <!-- RIGHT: BATTER & OFFENSE PANEL -->
+    <div class="side-panel" id="batterPanel">
+      <div class="privacy-cover hidden" id="batterPrivacyCover">
+        <div style="font-size:32px;" id="batterCoverIcon">⚾</div>
+        <strong style="font-size:15px;color:#fff;" id="batterCoverTitle">進攻打擊保密中</strong>
+        <span style="font-size:12px;color:var(--muted);line-height:1.55;" id="batterCoverDesc">請等待守備投球方完成配球鎖定！</span>
+        <button type="button" class="btn-handoff-confirm hidden" id="btnHandoffToBatter">👋 交棒確認：切換至進攻打擊方</button>
+      </div>
+
+      <div class="sp-header">
+        <span style="font-size:12px;font-weight:900;color:var(--gold);display:inline-flex;align-items:center;gap:6px;" id="offSideLabel">進攻打擊方</span>
+        <span style="font-size:11px;font-weight:800;color:#cbd5e1;" id="batterPosBadge">1棒・LF</span>
+      </div>
+
+      <div class="info-card">
+        <div>
+          <strong style="font-size:14px;" id="batterNameText">1棒 打者</strong>
+          <div style="font-size:11px;color:var(--muted);" id="batterAttrText">力量 80 | 擊球 85</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:12px;font-weight:800;color:var(--gold);" id="batterHandSpd">左打 | 速度 S</div>
+          <div style="font-size:11px;color:var(--muted);" id="runnerSummaryText">壘上：無跑者</div>
+        </div>
+      </div>
+
+      <div class="rally-card" id="offRallyCard">
+        <div class="rally-top">
+          <span style="color:#f87171;font-weight:800;" id="offCheerName">📣 啦啦隊應援團</span>
+          <span class="cheer-dancers"><i class="cheer-dancer">💃</i><i class="cheer-dancer">🎺</i><i class="cheer-dancer">💃</i></span>
+          <span class="rally-status-pill" id="offRallyStatus">嗆司待命</span>
+          <span style="color:var(--gold);font-weight:800;" id="offMomentumText">氣勢 20%</span>
+        </div>
+        <button type="button" class="rally-btn" id="btnOffRally">🔥 全場嗆司應援・干擾控球 (20%/100%)</button>
+      </div>
+
+      <div class="tri-row">
+        <button type="button" class="tri-btn" id="btnSteal2">🏃 盜二壘</button>
+        <button type="button" class="tri-btn" id="btnSteal3">🏃 盜三壘</button>
+        <button type="button" class="tri-btn" id="btnStealDouble">⚡ 雙盜壘</button>
+      </div>
+
+      <div class="sec-label"><span>1. 揮棒策略</span></div>
+      <div class="grid-2x2" id="swingGrid2x2">
+        <button type="button" class="opt-btn bat-sel" data-swing="contact">🏏 確實擊球</button>
+        <button type="button" class="opt-btn" data-swing="power">💥 全力強振</button>
+        <button type="button" class="opt-btn" data-swing="bunt">🎯 觸擊短打</button>
+        <button type="button" class="opt-btn" data-swing="take">👀 等球不揮</button>
+      </div>
+
+      <div class="sec-label"><span>2. 猜測球路</span></div>
+      <div class="tri-row" id="guessGrid1x3">
+        <button type="button" class="opt-btn bat-sel" data-guess="fast">猜直球系</button>
+        <button type="button" class="opt-btn" data-guess="break">猜變化球系</button>
+        <button type="button" class="opt-btn" data-guess="none">不猜球廣角</button>
+      </div>
+
+      <div class="sec-label"><span>3. 瞄準揮棒點 (5×5)</span></div>
+      <div class="zone-container">
+        <div class="zone-5x5" id="batZone5x5"></div>
+      </div>
+
+      <button type="button" class="btn-lock-bat" id="btnLockBat">⚡ 鎖定打擊策略並準備揮棒</button>
+    </div>
+
+  </div>
+</section>
+
+<!-- Bullpen Modal -->
+<div class="modal-mask hidden" id="bullpenModal">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong style="font-size:15px;color:var(--blue-light);">🔄 牛棚投手調度</strong>
+      <button type="button" class="btn-back" id="btnCloseBullpen">關閉</button>
+    </div>
+    <div id="bullpenList" style="display:flex;flex-direction:column;gap:7px;"></div>
+  </div>
+</div>
+
+<!-- End of Game Modal -->
+<div class="modal-mask hidden" id="endGameModal">
+  <div class="modal-box" style="text-align:center;">
+    <div style="font-size:36px;">🏆</div>
+    <strong style="font-size:18px;color:var(--gold);" id="endGameTitle">比賽結束</strong>
+    <p style="margin:0;font-size:13.5px;color:#e2e8f0;line-height:1.6;" id="endGameSummary"></p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;">
+      <button type="button" class="btn-back" id="btnRematch">🔄 原陣容再戰一場</button>
+      <button type="button" class="btn-handoff-confirm" id="btnEndToLobby">🏟️ 返回選隊大廳</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  /* ==================== LOCALSTORAGE SAFE STORAGE ==================== */
+  var STORAGE_KEY = 'cpbl_wbc_duel_2026_save_v1';
+  var SaveData = {
+    league: 'cpbl',
+    mode: 'cpu',
+    diff: 'normal',
+    maxInnings: 3,
+    sound: true,
+    userSide: 'away',
+    awayIdx: 0,
+    homeIdx: 1,
+    wins: 0,
+    games: 0,
+    highScore: 0
+  };
+
+  function loadSave() {
+    try {
+      var raw = window.localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        for (var k in parsed) {
+          if (Object.prototype.hasOwnProperty.call(SaveData, k)) {
+            SaveData[k] = parsed[k];
+          }
+        }
+      }
+    } catch (e) {}
+  }
+
+  function persistSave() {
+    try {
+      SaveData.league = G.league;
+      SaveData.mode = G.mode;
+      SaveData.diff = G.diff;
+      SaveData.maxInnings = G.maxInnings;
+      SaveData.sound = G.sound;
+      SaveData.userSide = G.userSide;
+      SaveData.awayIdx = G.awayIdx;
+      SaveData.homeIdx = G.homeIdx;
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(SaveData));
+    } catch (e) {}
+    updateCareerBar();
+  }
+
+  function updateCareerBar() {
+    var w = document.getElementById('statWins');
+    var g = document.getElementById('statGames');
+    var h = document.getElementById('statHighScore');
+    if (w) w.textContent = SaveData.wins;
+    if (g) g.textContent = SaveData.games;
+    if (h) h.textContent = SaveData.highScore;
+  }
+
+  /* ==================== WEB AUDIO LOCAL SYNTHESIZER (NO EXTERNAL MP3 NEEDED) ==================== */
+  var audioCtx = null;
+  function playSfx(type) {
+    if (!G.sound) return;
+    try {
+      if (!audioCtx) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (!audioCtx) return;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      var osc = audioCtx.createOscillator();
+      var gain = audioCtx.createGain();
+      var now = audioCtx.currentTime;
+      if (type === 'click') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(760, now + 0.06);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(now); osc.stop(now + 0.07);
+      } else if (type === 'pitch') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.exponentialRampToValueAtTime(140, now + 0.18);
+        gain.gain.setValueAtTime(0.10, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(now); osc.stop(now + 0.19);
+      } else if (type === 'hit') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(680, now + 0.12);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(now); osc.stop(now + 0.14);
+      } else if (type === 'hr') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(330, now);
+        osc.frequency.setValueAtTime(440, now + 0.1);
+        osc.frequency.setValueAtTime(660, now + 0.2);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(now); osc.stop(now + 0.42);
+      }
+    } catch (e) {}
+  }
+
+  /* ==================== PITCH PHYSICS & CATEGORY ==================== */
+  var PITCH_INFO = {
+    '四縫線直球': { cat: 'fast',  dx: 0,     dy: -0.45, spd: 153 },
+    '上升螺旋球': { cat: 'fast',  dx: 0.25,  dy: -0.75, spd: 150 },
+    '二縫線伸卡': { cat: 'fast',  dx: 0.75,  dy: 0.75,  spd: 147 },
+    '卡特球':     { cat: 'fast',  dx: -0.65, dy: 0.25,  spd: 145 },
+    '滑球':       { cat: 'break', dx: -0.95, dy: 0.55,  spd: 136 },
+    '橫掃球':     { cat: 'break', dx: -1.35, dy: 0.45,  spd: 133 },
+    '曲球':       { cat: 'break', dx: -0.45, dy: 1.25,  spd: 123 },
+    '指叉球':     { cat: 'break', dx: 0.15,  dy: 1.30,  spd: 139 },
+    '變速球':     { cat: 'break', dx: 0.65,  dy: 0.85,  spd: 132 },
+    '叉指變速球': { cat: 'break', dx: 0.55,  dy: 1.25,  spd: 138 },
+    '蝴蝶球':     { cat: 'break', dx: 0.85,  dy: 0.95,  spd: 112 }
+  };
+
+  function getSpDeductPct(innings) {
+    if (innings === 1) return 90;
+    if (innings === 3) return 60;
+    if (innings === 6) return 30;
+    return 0;
+  }
+
+  /* ==================== ROSTERS DATA (CPBL 2026 & WBC 2026) ==================== */
+  var LEAGUES = {
+    cpbl: {
+      title: '⚾ CPBL 2026 中華職棒投打對決',
+      banner: '2026 CPBL | CHAMPIONSHIP',
+      teams: [
+        {
+          id: 'brothers', name: '中信兄弟', short: '兄弟', color: '#facc15', flag: '', cheer: 'Passion Sisters',
+          lineup: [
+            { name: '張士綸', pos: '3B', bat: 'L', spd: 'S', pwr: 74, con: 84 },
+            { name: '張仁瑋', pos: 'RF', bat: 'R', spd: 'S', pwr: 76, con: 83 },
+            { name: '曾頌恩', pos: 'LF', bat: 'R', spd: 'B', pwr: 90, con: 82 },
+            { name: '王威晨', pos: 'DH', bat: 'L', spd: 'A', pwr: 75, con: 88 },
+            { name: '宋晟睿', pos: 'CF', bat: 'R', spd: 'S', pwr: 78, con: 81 },
+            { name: '江坤宇', pos: 'SS', bat: 'R', spd: 'A', pwr: 74, con: 87 },
+            { name: '黃韋盛', pos: '1B', bat: 'R', spd: 'B', pwr: 80, con: 81 },
+            { name: '高宇杰', pos: 'C',  bat: 'R', spd: 'B', pwr: 76, con: 79 },
+            { name: '岳東華', pos: '2B', bat: 'L', spd: 'A', pwr: 75, con: 82 }
+          ],
+          pitchers: [
+            { name: '勝騎士', role: 'SP', hand: 'R', arm: '3/4', pitches: ['四縫線直球','滑球','變速球','曲球','二縫線伸卡','卡特球','指叉球','上升螺旋球','蝴蝶球'], ace: ['滑球'], stamina: 100 },
+            { name: '呂彥青', role: 'RP', hand: 'L', arm: '3/4', pitches: ['四縫線直球','滑球','變速球','曲球','二縫線伸卡','卡特球'], ace: ['滑球'], stamina: 100 },
+            { name: '蔡齊哲', role: 'RP', hand: 'R', arm: '3/4', pitches: ['四縫線直球','變速球','滑球','曲球','二縫線伸卡','指叉球'], ace: ['變速球'], stamina: 100 },
+            { name: '謝榮豪', role: 'RP', hand: 'R', arm: '3/4', pitches: ['四縫線直球','滑球','指叉球','曲球','二縫線伸卡','變速球'], ace: ['滑球'], stamina: 100 },
+            { name: '李振昌', role: 'CP', hand: 'R', arm: 'sidearm', pitches: ['四縫線直球','滑球','二縫線伸卡','卡特球','變速球','曲球'], ace: ['滑球'], stamina: 100 }
+          ]
+        },
+        {
+          id: 'dragons', name: '味全龍', short: '味全', color: '#ef4444', flag: '', cheer: 'Dragon Beauties',
+          lineup: [
+            { name: '李凱威', pos: '2B', bat: 'L', spd: 'A', pwr: 74, con: 88 },
+            { name: '郭天信', pos: 'CF', bat: 'L', spd: 'S', pwr: 73, con: 84 },
+            { name: '吉力吉撈・鞏冠', pos: 'C', bat: 'R', spd: 'C', pwr: 94, con: 82 },
+            { name: '陳子豪', pos: 'DH', bat: 'L', spd: 'B', pwr: 92, con: 83 },
+            { name: '朱育賢', pos: '1B', bat: 'L', spd: 'C', pwr: 90, con: 82 },
+            { name: '劉基鴻', pos: '3B', bat: 'R', spd: 'B', pwr: 87, con: 81 },
+            { name: '曾聖安', pos: 'LF', bat: 'L', spd: 'A', pwr: 76, con: 80 },
+            { name: '張政禹', pos: 'SS', bat: 'L', spd: 'A', pwr: 72, con: 80 },
+            { name: '林孝程', pos: 'RF', bat: 'L', spd: 'S', pwr: 71, con: 79 }
+          ],
+          pitchers: [
+            { name: '徐若熙', role: 'SP', hand: 'R', arm: '3/4', pitches: ['四縫線直球','叉指變速球','滑球','曲球','二縫線伸卡','卡特球','指叉球','上升螺旋球','蝴蝶球'], ace: ['叉指變速球'], stamina: 100 },
+            { name: '陳冠偉', role: 'RP', hand: 'R', arm: 'over', pitches: ['四縫線直球','指叉球','滑球','曲球','卡特球','變速球'], ace: ['指叉球'], stamina: 100 },
+            { name: '李超',   role: 'RP', hand: 'R', arm: '3/4', pitches: ['四縫線直球','滑球','變速球','曲球','二縫線伸卡','卡特球'], ace: ['滑球'], stamina: 100 },
+            { name: '趙璟榮', role: 'RP', hand: 'R', arm: '3/4', pitches: ['四縫線直球','卡特球','指叉球','滑球','曲球','變速球'], ace: ['卡特球'], stamina: 100 },
+            { name: '林凱威', role: 'CP', hand: 'R', arm: '3/4', pitches: ['四縫線直球','滑球','變速球','曲球','二縫線伸卡','指叉球'], ace: ['滑球'], stamina: 100 }
+          ]
+        },
+        {
+          id: 'monkeys', name: '樂天桃猿', short: '樂天', color: '#be123c', flag: '', cheer: 'Rakuten Girls',
+          lineup: [
+            { name: '陳晨威', pos: 'CF', bat: 'L', spd: 'S', pwr: 78, con: 86 },
+            { name: '林立',   pos: '2B', bat: 'R', spd: 'A', pwr: 86, con: 91 },
+            { name: '廖健富', pos: 'DH', bat: 'L', spd: 'C', pwr: 91, con: 87 },
+            { name: '林泓育', pos: '1B', bat: 'R', spd: 'C', pwr: 86, con: 85 },
+            { name: '梁家榮', pos: '3B', bat: 'L', spd: 'B', pwr: 82, con: 86 },
+            { name: '林子偉', pos: 'SS', bat: 'L', spd: 'A', pwr: 77, con: 82 },
+            { name: '成晉',   pos: 'RF', bat: 'R', spd: 'A', pwr: 74, con: 83 },
+            { name: '宋嘉翔', pos: 'C',  bat: 'L', spd: 'B', pwr: 79, con: 80 },
+            { name: '余德龍', pos: 'LF', bat: 'R', spd: 'A', pwr: 73, con: 80 }
+          ],
+          pitchers: [
+            { name: '威能帝', role: 'SP', hand: 'R', arm: '3/4', pitches: ['四縫線直球','變速球','滑球','曲球','二縫線伸卡','卡特球','指叉球','上升螺旋球','蝴蝶球'], ace: ['變速球'], stamina: 100 },
+            { name: '陳冠宇', role: 'RP', hand: 'L', arm: '3/4', pitches: ['四縫線直球','變速球','滑球','曲球','二縫線伸卡','卡特球'], ace: ['變速球'], stamina: 100 },
+            { name: '王志煊', role: 'RP', hand: 'L', arm: 'sidearm', pitches: ['四縫線直球','滑球','二縫線伸卡','變速球','曲球','卡特球'], ace: ['滑球'], stamina: 100 },
+            { name: '曾家輝', role: 'RP', hand: 'R', arm: '3/4', pitches: ['四縫線直球','卡特球','指叉球','滑球','曲球','變速球'], ace: ['卡特球'], stamina: 100 },
+            { name: '朱承洋', role: 'CP', hand: 'R', arm: '3/4', pitches: ['四縫線直球','滑球','指叉球','曲球','二縫線伸卡','變速球'], ace: ['滑球'], stamina: 100 }
+          ]
+        },
+        {
+          id: 'hawks', name: '台鋼雄鷹', short: '台鋼', color: '#10b981', flag: '', cheer: 'Wing Stars',
+          lineup: [
+            { name: '曾子祐', pos: 'SS', bat: 'R', spd: 'A', pwr: 74, con: 88 },
+            { name: '王博玄', pos: '1B', bat: 'L', spd: 'A', pwr: 77, con: 85 },
+            { name: '魔鷹',   pos: 'DH', bat: 'L', spd: 'C', pwr: 97, con: 84 },
+            { name: '張肇元', pos: 'C',  bat: 'R', spd: 'C', pwr: 84, con: 81 },
+            { name: '王柏融', pos: 'LF', bat: 'L', spd: 'B', pwr: 83, con: 84 },
+            { name: '吳念庭', pos: '3B', bat: 'L', spd: 'B', pwr: 80, con: 86 },
+            { name: '陳文杰', pos: 'CF', bat: 'L', spd: 'A', pwr: 78, con: 82 },
+            { name: '郭永維', pos: '2B', bat: 'R', spd: 'B', pwr: 71, con: 81 },
+            { name: '葉保弟', pos: 'RF', bat: 'L', spd: 'A', pwr: 74, con: 79 }
+          ],
+          pitchers: [
+            { name: '艾速特', role: 'SP', hand: 'L', arm: '3/4', pitches: ['四縫線直球','橫掃球','變速球','曲球','二縫線伸卡','卡特球','指叉球','上升螺旋球','蝴蝶球'], ace: ['橫掃球'], stamina: 100 },
+            { name: '張誠恩', role: 'RP', hand: 'R', arm: '3/4', pitches: ['四縫線直球','滑球','指叉球','曲球','變速球','卡特球'], ace: ['滑球'], stamina: 100 },
+            { name: '黃群',   role: 'RP', hand: 'L', arm: '3/4', pitches: ['四縫線直球','曲球','變速球','滑球','二縫線伸卡','卡特球'], ace: ['曲球'], stamina: 100 },
+            { name: '黃子鵬', role: 'RP', hand: 'R', arm: 'sidearm', pitches: ['二縫線伸卡','滑球','變速球','曲球','四縫線直球','卡特球'], ace: ['二縫線伸卡'], stamina: 100 },
+            { name: '林詩翔', role: 'CP', hand: 'R', arm: '3/4', pitches: ['四縫線直球','變速球','滑球','曲球','指叉球','二縫線伸卡'], ace: ['變速球'], stamina: 100 }
+          ]
+        },
+        {
+          id: 'lions', name: '統一7-ELEVEn獅', short: '統一', color: '#f97316', flag: '', cheer: 'Uni-Girls',
+          lineup: [
+            { name: '林佳緯', pos: 'RF', bat: 'L', spd: 'S', pwr: 79, con: 84 },
+            { name: '邱智呈', pos: 'LF', bat: 'L', spd: 'A', pwr: 80, con: 89 },
+            { name: '陳傑憲', pos: 'CF', bat: 'L', spd: 'S', pwr: 78, con: 93 },
+            { name: '林安可', pos: 'DH', bat: 'L', spd: 'B', pwr: 93, con: 83 },
+            { name: '潘傑楷', pos: '3B', bat: 'L', spd: 'B', pwr: 82, con: 85 },
+            { name: '陳鏞基', pos: '1B', bat: 'R', spd: 'C', pwr: 83, con: 84 },
+            { name: '陳聖平', pos: 'SS', bat: 'L', spd: 'A', pwr: 77, con: 80 },
+            { name: '林岱安', pos: 'C',  bat: 'R', spd: 'B', pwr: 73, con: 79 },
+            { name: '林靖凱', pos: '2B', bat: 'R', spd: 'A', pwr: 72, con: 81 }
+          ],
+          pitchers: [
+            { name: '古林睿煬', role: 'SP', hand: 'R', arm: 'over', pitches: ['四縫線直球','曲球','指叉球','滑球','二縫線伸卡','卡特球','變速球','上升螺旋球','蝴蝶球'], ace: ['四縫線直球'], stamina: 100 },
+            { name: '高塩將樹', role: 'RP', hand: 'R', arm: '3/4', pitches: ['四縫線直球','卡特球','指叉球','滑球','曲球','變速球'], ace: ['卡特球'], stamina: 100 },
+            { name: '鍾允華', role: 'RP', hand: 'R', arm: '3/4', pitches: ['四縫線直球','曲球','滑球','指叉球','變速球','二縫線伸卡'], ace: ['曲球'], stamina: 100 },
+            { name: '吳承諭', role: 'RP', hand: 'R', arm: '3/4', pitches: ['四縫線直球','滑球','變速球','曲球','卡特球','指叉球'], ace: ['滑球'], stamina: 100 },
+            { name: '陳韻文', role: 'CP', hand: 'R', arm: 'over', pitches: ['四縫線直球','指叉球','曲球','滑球','變速球','二縫線伸卡'], ace: ['指叉球'], stamina: 100 }
+          ]
+        },
+        {
+          id: 'guardians', name: '富邦悍將', short: '富邦', color: '#3b82f6', flag: '', cheer: 'Fubon Angels',
+          lineup: [
+            { name: '李宗賢', pos: '2B', bat: 'R', spd: 'A', pwr: 73, con: 84 },
+            { name: '王正棠', pos: 'LF', bat: 'L', spd: 'A', pwr: 79, con: 87 },
+            { name: '張育成', pos: 'SS', bat: 'R', spd: 'A', pwr: 95, con: 88 },
+            { name: '范國宸', pos: '1B', bat: 'R', spd: 'C', pwr: 85, con: 84 },
+            { name: '申皓瑋', pos: 'CF', bat: 'R', spd: 'S', pwr: 84, con: 81 },
+            { name: '戴培峰', pos: 'C',  bat: 'L', spd: 'B', pwr: 78, con: 83 },
+            { name: '高國麟', pos: 'DH', bat: 'R', spd: 'C', pwr: 84, con: 79 },
+            { name: '董子恩', pos: '3B', bat: 'R', spd: 'B', pwr: 74, con: 83 },
+            { name: '孔念恩', pos: 'RF', bat: 'L', spd: 'A', pwr: 74, con: 79 }
+          ],
+          pitchers: [
+            { name: '鈴木駿輔', role: 'SP', hand: 'R', arm: '3/4', pitches: ['上升螺旋球','四縫線直球','二縫線伸卡','滑球','曲球','卡特球','蝴蝶球','指叉球','變速球'], ace: ['卡特球'], stamina: 100 },
+            { name: '張奕',     role: 'RP', hand: 'R', arm: 'over', pitches: ['四縫線直球','滑球','指叉球','曲球','卡特球','變速球'], ace: ['滑球'], stamina: 100 },
+            { name: '李吳永勤', role: 'RP', hand: 'L', arm: '3/4', pitches: ['四縫線直球','滑球','變速球','曲球','二縫線伸卡','卡特球'], ace: ['滑球'], stamina: 100 },
+            { name: '李東洺',   role: 'RP', hand: 'R', arm: '3/4', pitches: ['四縫線直球','變速球','滑球','曲球','指叉球','二縫線伸卡'], ace: ['變速球'], stamina: 100 },
+            { name: '曾峻岳',   role: 'CP', hand: 'R', arm: 'over', pitches: ['四縫線直球','滑球','指叉球','曲球','二縫線伸卡','變速球'], ace: ['滑球'], stamina: 100 }
+          ]
+        }
+      ]
+    },
+    wbc: {
+      title: '🌏 WBC 2026 經典賽投打對決',
+      banner: '2026 WBC | CHAMPIONSHIP',
+      teams: [
+        {
+          id: 'taiwan', name: '中華隊', short: '中華', color: '#2563eb', flag: '🇹🇼', cheer: '台灣尚勇應援團',
+          lineup: [
+            { name: '陳晨威', pos: 'LF', bat: 'L', spd: 'S', pwr: 78, con: 85 },
+            { name: '鄭宗哲', pos: '2B', bat: 'L', spd: 'S', pwr: 75, con: 86 },
+            { name: '陳傑憲', pos: 'CF', bat: 'L', spd: 'A', pwr: 79, con: 93 },
+            { name: '張育成', pos: '1B', bat: 'R', spd: 'A', pwr: 94, con: 88 },
+            { name: 'Stuart Fairchild', pos: 'RF', bat: 'R', spd: 'S', pwr: 86, con: 84 },
+            { name: '林安可', pos: 'DH', bat: 'L', spd: 'B', pwr: 92, con: 83 },
+            { name: '吳念庭', pos: '3B', bat: 'L', spd: 'B', pwr: 80, con: 86 },
+            { name: '吉力吉撈・鞏冠', pos: 'C', bat: 'R', spd: 'C', pwr: 93, con: 82 },
+            { name: '江坤宇', pos: 'SS', bat: 'R', spd: 'A', pwr: 74, con: 87 }
+          ],
+          pitchers: [
+            { name: '古林睿煬', role: 'SP', hand: 'R', arm: 'over', pitches: ['四縫線直球','曲球','指叉球','滑球','二縫線伸卡','卡特球','變速球','上升螺旋球','蝴蝶球'], ace: ['四縫線直球'], stamina: 100 },
+            { name: '徐若熙',   role: 'RP', hand: 'R', arm: '3/4', pitches: ['叉指變速球','指叉球','四縫線直球','滑球','曲球','二縫線伸卡'], ace: ['叉指變速球','指叉球'], stamina: 100 },
+            { name: '林昱珉',   role: 'RP', hand: 'L', arm: '3/4', pitches: ['變速球','四縫線直球','滑球','曲球','二縫線伸卡','卡特球'], ace: ['變速球'], stamina: 100 },
+            { name: '林維恩',   role: 'RP', hand: 'L', arm: '3/4', pitches: ['滑球','四縫線直球','變速球','曲球','卡特球','指叉球'], ace: ['滑球'], stamina: 100 },
+            { name: '曾峻岳',   role: 'CP', hand: 'R', arm: 'over', pitches: ['四縫線直球','滑球','指叉球','曲球','二縫線伸卡','變速球'], ace: ['四縫線直球'], stamina: 100 }
+          ]
+        },
+        {
+          id: 'japan', name: '日本武士隊', short: '日本', color: '#dc2626', flag: '🇯🇵', cheer: '侍ジャパン應援團',
+          lineup: [
+            { name: '大谷翔平', pos: 'DH', bat: 'L', spd: 'S', pwr: 99, con: 95 },
+            { name: '近藤健介', pos: 'RF', bat: 'L', spd: 'B', pwr: 86, con: 95 },
+            { name: '鈴木誠也', pos: 'CF', bat: 'R', spd: 'A', pwr: 91, con: 89 },
+            { name: '村上宗隆', pos: '1B', bat: 'L', spd: 'B', pwr: 96, con: 84 },
+            { name: '吉田正尚', pos: 'LF', bat: 'L', spd: 'B', pwr: 85, con: 93 },
+            { name: '岡本和真', pos: '3B', bat: 'R', spd: 'C', pwr: 92, con: 85 },
+            { name: '牧秀悟',   pos: '2B', bat: 'R', spd: 'B', pwr: 86, con: 87 },
+            { name: '源田壯亮', pos: 'SS', bat: 'L', spd: 'S', pwr: 72, con: 84 },
+            { name: '若月健矢', pos: 'C',  bat: 'R', spd: 'C', pwr: 78, con: 82 }
+          ],
+          pitchers: [
+            { name: '山本由伸', role: 'SP', hand: 'R', arm: '3/4', pitches: ['指叉球','四縫線直球','曲球','卡特球','滑球','二縫線伸卡','變速球','上升螺旋球','蝴蝶球'], ace: ['指叉球','曲球'], stamina: 100 },
+            { name: '菊池雄星', role: 'RP', hand: 'L', arm: '3/4', pitches: ['滑球','四縫線直球','曲球','變速球','二縫線伸卡','卡特球'], ace: ['滑球'], stamina: 100 },
+            { name: '高橋宏斗', role: 'RP', hand: 'R', arm: '3/4', pitches: ['指叉球','四縫線直球','卡特球','滑球','曲球','變速球'], ace: ['指叉球'], stamina: 100 },
+            { name: '宮城大彌', role: 'RP', hand: 'L', arm: '3/4', pitches: ['變速球','四縫線直球','滑球','曲球','二縫線伸卡','卡特球'], ace: ['變速球'], stamina: 100 },
+            { name: '大勢',     role: 'CP', hand: 'R', arm: 'sidearm', pitches: ['二縫線伸卡','四縫線直球','滑球','指叉球','曲球','變速球'], ace: ['指叉球'], stamina: 100 }
+          ]
+        },
+        {
+          id: 'korea', name: '韓國隊', short: '韓國', color: '#38bdf8', flag: '🇰🇷', cheer: '대한민국應援團',
+          lineup: [
+            { name: '金慧成', pos: '2B', bat: 'L', spd: 'S', pwr: 76, con: 88 },
+            { name: '李政厚', pos: 'CF', bat: 'L', spd: 'A', pwr: 82, con: 92 },
+            { name: '金倒永', pos: '3B', bat: 'R', spd: 'S', pwr: 92, con: 89 },
+            { name: '盧施煥', pos: 'DH', bat: 'R', spd: 'C', pwr: 91, con: 82 },
+            { name: '文保景', pos: '1B', bat: 'L', spd: 'B', pwr: 86, con: 85 },
+            { name: '具滋昱', pos: 'LF', bat: 'L', spd: 'A', pwr: 84, con: 87 },
+            { name: '尹棟熙', pos: 'RF', bat: 'R', spd: 'A', pwr: 80, con: 83 },
+            { name: '朴東原', pos: 'C',  bat: 'R', spd: 'C', pwr: 82, con: 79 },
+            { name: '朴成韓', pos: 'SS', bat: 'L', spd: 'A', pwr: 74, con: 83 }
+          ],
+          pitchers: [
+            { name: '郭彬',   role: 'SP', hand: 'R', arm: 'over', pitches: ['四縫線直球','曲球','變速球','滑球','二縫線伸卡','卡特球','指叉球','上升螺旋球','蝴蝶球'], ace: ['四縫線直球'], stamina: 100 },
+            { name: '文棟柱', role: 'RP', hand: 'R', arm: '3/4', pitches: ['四縫線直球','曲球','指叉球','滑球','變速球','卡特球'], ace: ['曲球'], stamina: 100 },
+            { name: '高佑錫', role: 'RP', hand: 'R', arm: '3/4', pitches: ['四縫線直球','卡特球','曲球','滑球','指叉球','變速球'], ace: ['卡特球'], stamina: 100 },
+            { name: '鄭海英', role: 'RP', hand: 'R', arm: '3/4', pitches: ['四縫線直球','指叉球','滑球','曲球','變速球','二縫線伸卡'], ace: ['指叉球'], stamina: 100 },
+            { name: '朴英賢', role: 'CP', hand: 'R', arm: '3/4', pitches: ['四縫線直球','變速球','滑球','曲球','指叉球','二縫線伸卡'], ace: ['變速球'], stamina: 100 }
+          ]
+        },
+        {
+          id: 'usa', name: '美國隊', short: '美國', color: '#1d4ed8', flag: '🇺🇸', cheer: 'Team USA Rally',
+          lineup: [
+            { name: 'Bobby Witt Jr.', pos: 'SS', bat: 'R', spd: 'S', pwr: 92, con: 93 },
+            { name: 'Bryce Harper',   pos: '1B', bat: 'L', spd: 'B', pwr: 95, con: 90 },
+            { name: 'Aaron Judge',    pos: 'RF', bat: 'R', spd: 'B', pwr: 99, con: 91 },
+            { name: 'Kyle Schwarber', pos: 'DH', bat: 'L', spd: 'C', pwr: 96, con: 81 },
+            { name: 'Cal Raleigh',    pos: 'C',  bat: 'S', spd: 'C', pwr: 91, con: 80 },
+            { name: 'Gunnar Henderson', pos: '3B', bat: 'L', spd: 'A', pwr: 92, con: 87 },
+            { name: 'Roman Anthony',  pos: 'LF', bat: 'L', spd: 'A', pwr: 87, con: 86 },
+            { name: 'Pete Crow-Armstrong', pos: 'CF', bat: 'L', spd: 'S', pwr: 80, con: 83 },
+            { name: 'Brice Turang',   pos: '2B', bat: 'L', spd: 'S', pwr: 76, con: 85 }
+          ],
+          pitchers: [
+            { name: 'Tarik Skubal', role: 'SP', hand: 'L', arm: '3/4', pitches: ['四縫線直球','變速球','滑球','二縫線伸卡','卡特球','曲球','指叉球','上升螺旋球','蝴蝶球'], ace: ['變速球'], stamina: 100 },
+            { name: 'Paul Skenes',  role: 'RP', hand: 'R', arm: '3/4', pitches: ['四縫線直球','指叉球','橫掃球','曲球','二縫線伸卡','卡特球'], ace: ['指叉球'], stamina: 100 },
+            { name: 'Mason Miller', role: 'RP', hand: 'R', arm: '3/4', pitches: ['四縫線直球','滑球','變速球','卡特球','曲球','指叉球'], ace: ['四縫線直球'], stamina: 100 },
+            { name: 'Josh Hader',   role: 'RP', hand: 'L', arm: '3/4', pitches: ['二縫線伸卡','滑球','變速球','四縫線直球','卡特球','曲球'], ace: ['滑球'], stamina: 100 },
+            { name: 'Devin Williams', role: 'CP', hand: 'R', arm: '3/4', pitches: ['四縫線直球','變速球','卡特球','滑球','曲球','指叉球'], ace: ['變速球'], stamina: 100 }
+          ]
+        },
+        {
+          id: 'dominican', name: '多明尼加', short: '多明尼加', color: '#e11d48', flag: '🇩🇴', cheer: 'República Dominicana',
+          lineup: [
+            { name: 'Fernando Tatis Jr.', pos: 'RF', bat: 'R', spd: 'S', pwr: 94, con: 87 },
+            { name: 'Juan Soto',          pos: 'LF', bat: 'L', spd: 'B', pwr: 96, con: 94 },
+            { name: 'Vladimir Guerrero Jr.', pos: '1B', bat: 'R', spd: 'C', pwr: 95, con: 92 },
+            { name: 'Rafael Devers',      pos: 'DH', bat: 'L', spd: 'C', pwr: 94, con: 87 },
+            { name: 'Ketel Marte',        pos: '2B', bat: 'S', pwr: 89, con: 90 },
+            { name: 'Julio Rodríguez',    pos: 'CF', bat: 'R', spd: 'S', pwr: 90, con: 86 },
+            { name: 'Manny Machado',      pos: '3B', bat: 'R', spd: 'B', pwr: 90, con: 86 },
+            { name: 'Elly De La Cruz',    pos: 'SS', bat: 'S', spd: 'S', pwr: 91, con: 82 },
+            { name: 'Yainer Diaz',        pos: 'C',  bat: 'R', spd: 'C', pwr: 84, con: 85 }
+          ],
+          pitchers: [
+            { name: 'Sandy Alcantara', role: 'SP', hand: 'R', arm: '3/4', pitches: ['二縫線伸卡','變速球','滑球','四縫線直球','卡特球','曲球','指叉球','上升螺旋球','蝴蝶球'], ace: ['二縫線伸卡'], stamina: 100 },
+            { name: 'Framber Valdez',  role: 'RP', hand: 'L', arm: '3/4', pitches: ['二縫線伸卡','曲球','變速球','四縫線直球','卡特球','滑球'], ace: ['曲球'], stamina: 100 },
+            { name: 'Camilo Doval',    role: 'RP', hand: 'R', arm: '3/4', pitches: ['卡特球','滑球','二縫線伸卡','四縫線直球','變速球','曲球'], ace: ['卡特球'], stamina: 100 },
+            { name: 'Jhoan Duran',     role: 'RP', hand: 'R', arm: '3/4', pitches: ['四縫線直球','指叉球','曲球','滑球','二縫線伸卡','變速球'], ace: ['指叉球'], stamina: 100 },
+            { name: 'Emmanuel Clase',  role: 'CP', hand: 'R', arm: '3/4', pitches: ['卡特球','滑球','二縫線伸卡','四縫線直球','變速球','曲球'], ace: ['卡特球'], stamina: 100 }
+          ]
+        },
+        {
+          id: 'venezuela', name: '委內瑞拉', short: '委內瑞拉', color: '#f59e0b', flag: '🇻🇪', cheer: 'La Vinotinto',
+          lineup: [
+            { name: 'Ronald Acuña Jr.',  pos: 'RF', bat: 'R', spd: 'S', pwr: 95, con: 92 },
+            { name: 'Luis Arráez',       pos: '1B', bat: 'L', spd: 'B', pwr: 72, con: 98 },
+            { name: 'William Contreras', pos: 'C',  bat: 'R', spd: 'B', pwr: 88, con: 90 },
+            { name: 'Anthony Santander', pos: 'DH', bat: 'S', pwr: 92, con: 82 },
+            { name: 'Wilyer Abreu',      pos: 'LF', bat: 'L', spd: 'A', pwr: 85, con: 84 },
+            { name: 'Eugenio Suárez',    pos: '3B', bat: 'R', spd: 'C', pwr: 90, con: 80 },
+            { name: 'Jackson Chourio',   pos: 'CF', bat: 'R', spd: 'S', pwr: 87, con: 86 },
+            { name: 'Andrés Giménez',    pos: '2B', bat: 'L', spd: 'S', pwr: 77, con: 84 },
+            { name: 'Ezequiel Tovar',    pos: 'SS', bat: 'R', spd: 'A', pwr: 82, con: 84 }
+          ],
+          pitchers: [
+            { name: 'Pablo López',     role: 'SP', hand: 'R', arm: '3/4', pitches: ['四縫線直球','變速球','橫掃球','曲球','二縫線伸卡','卡特球','指叉球','上升螺旋球','蝴蝶球'], ace: ['變速球'], stamina: 100 },
+            { name: 'Ranger Suárez',   role: 'RP', hand: 'L', arm: '3/4', pitches: ['二縫線伸卡','變速球','曲球','卡特球','四縫線直球','滑球'], ace: ['二縫線伸卡'], stamina: 100 },
+            { name: 'José Alvarado',   role: 'RP', hand: 'L', arm: '3/4', pitches: ['二縫線伸卡','卡特球','四縫線直球','滑球','變速球','曲球'], ace: ['二縫線伸卡'], stamina: 100 },
+            { name: 'Brusdar Graterol', role: 'RP', hand: 'R', arm: '3/4', pitches: ['二縫線伸卡','滑球','卡特球','四縫線直球','變速球','曲球'], ace: ['二縫線伸卡'], stamina: 100 },
+            { name: 'Robert Suarez',   role: 'CP', hand: 'R', arm: '3/4', pitches: ['四縫線直球','變速球','二縫線伸卡','滑球','曲球','卡特球'], ace: ['四縫線直球'], stamina: 100 }
+          ]
+        }
+      ]
+    }
+  };
+
+  /* ==================== GAME STATE ==================== */
+  var G = {
+    league: 'cpbl',
+    mode: 'cpu',
+    diff: 'normal',
+    maxInnings: 3,
+    sound: true,
+    userSide: 'away', // 'away' = 1P is Away (top); 'home' = 1P is Home (bottom)
+    awayIdx: 0,
+    homeIdx: 1,
+
+    awayTeam: null,
+    homeTeam: null,
+    inning: 1,
+    top: true,
+    balls: 0,
+    strikes: 0,
+    outs: 0,
+    bases: [null, null, null],
+    awayRuns: 0,
+    homeRuns: 0,
+    awayBatIdx: 0,
+    homeBatIdx: 0,
+    awayPitcherIdx: 0,
+    homePitcherIdx: 0,
+    pitchoutUsed: 0,
+
+    awayMom: 20,
+    homeMom: 20,
+    defRallyActive: false,
+    offRallyActive: false,
+
+    selPitch: '四縫線直球',
+    selPitchCell: { r: 2, c: 1 },
+    selShift: 'normal',
+    pitchLocked: false,
+
+    selSwing: 'contact',
+    selGuess: 'fast',
+    selBatCell: { r: 2, c: 2 },
+    batLocked: false,
+
+    // 1P vs 2P Anti-Cheat Pass-and-Play Stage: 'pitch' | 'handoff_bat' | 'bat'
+    pvpTurnStage: 'pitch',
+    busy: false,
+    gameOver: false,
+
+    // Revealed pitch after throw (anti-peek)
+    lastThrownPitch: null,
+    lastThrownSpd: null,
+
+    camMode: 'catcher',
+    flipped: false,
+    animBall: null,
+    animHitBall: null
+  };
+
+  /* ==================== HELPER FUNCTIONS ==================== */
+  function badgeHtml(team) {
+    if (!team) return '';
+    if (team.flag) return '<span>' + team.flag + '</span>';
+    return '<i class="team-dot" style="background:' + (team.color || '#38bdf8') + ';"></i>';
+  }
+
+  function getSideController(side) {
+    // side: 'away' or 'home'
+    if (G.mode === 'cpu') {
+      return (side === G.userSide) ? '1P' : 'CPU';
+    }
+    return (side === G.userSide) ? '1P' : '2P';
+  }
+
+  function getDefSide() { return G.top ? 'home' : 'away'; }
+  function getOffSide() { return G.top ? 'away' : 'home'; }
+  function getDefController() { return getSideController(getDefSide()); }
+  function getOffController() { return getSideController(getOffSide()); }
+  function isDefCpu() { return getDefController() === 'CPU'; }
+  function isOffCpu() { return getOffController() === 'CPU'; }
+
+  function getDefTeam() { return G.top ? G.homeTeam : G.awayTeam; }
+  function getOffTeam() { return G.top ? G.awayTeam : G.homeTeam; }
+  function getPitcher() {
+    var def = getDefTeam();
+    return def.pitchers[G.top ? G.homePitcherIdx : G.awayPitcherIdx];
+  }
+  function getBatter() {
+    var off = getOffTeam();
+    return off.lineup[G.top ? G.awayBatIdx : G.homeBatIdx];
+  }
+
+  function setLog(msg) {
+    var el = document.getElementById('playLogBar');
+    if (el) el.textContent = msg;
+  }
+
+  function clampCounts() {
+    G.balls = Math.max(0, Math.min(3, G.balls));
+    G.strikes = Math.max(0, Math.min(2, G.strikes));
+    G.outs = Math.max(0, Math.min(2, G.outs));
+    G.awayMom = Math.max(0, Math.min(100, G.awayMom));
+    G.homeMom = Math.max(0, Math.min(100, G.homeMom));
+    var p = getPitcher();
+    if (p) p.stamina = Math.max(0, Math.min(100, p.stamina));
+  }
+
+  /* ==================== NAVIGATION ==================== */
+  window.enterLeague = function(lg) {
+    playSfx('click');
+    G.league = (lg === 'wbc') ? 'wbc' : 'cpbl';
+    G.awayIdx = 0;
+    G.homeIdx = 1;
+    persistSave();
+    document.getElementById('portalScreen').classList.add('hidden');
+    document.getElementById('gameScreen').classList.add('hidden');
+    document.getElementById('lobbyScreen').classList.remove('hidden');
+    renderLobby();
+  };
+
+  window.backToPortal = function() {
+    playSfx('click');
+    document.getElementById('lobbyScreen').classList.add('hidden');
+    document.getElementById('gameScreen').classList.add('hidden');
+    document.getElementById('endGameModal').classList.add('hidden');
+    document.getElementById('portalScreen').classList.remove('hidden');
+    updateCareerBar();
+  };
+
+  window.swapSides = function() {
+    playSfx('click');
+    var tmp = G.awayIdx;
+    G.awayIdx = G.homeIdx;
+    G.homeIdx = tmp;
+    G.userSide = (G.userSide === 'away') ? 'home' : 'away';
+    persistSave();
+    renderLobby();
+  };
+
+  window.toggleSound = function() {
+    G.sound = !G.sound;
+    if (G.sound) playSfx('click');
+    var txt = '🔊 音效：' + (G.sound ? '開' : '關');
+    document.getElementById('lobbySoundBtn').textContent = txt;
+    document.getElementById('gameSoundBtn').textContent = txt;
+    persistSave();
+  };
+
+  window.toggleFlip = function() {
+    playSfx('click');
+    G.flipped = !G.flipped;
+    document.getElementById('gameScreen').classList.toggle('flipped-dir', G.flipped);
+  };
+
+  window.returnLobby = function() {
+    playSfx('click');
+    document.getElementById('gameScreen').classList.add('hidden');
+    document.getElementById('endGameModal').classList.add('hidden');
+    document.getElementById('lobbyScreen').classList.remove('hidden');
+    renderLobby();
+  };
+
+  /* ==================== RENDER LOBBY ==================== */
+  function renderLobby() {
+    var lg = LEAGUES[G.league];
+    document.getElementById('lobbyLeagueTitle').textContent = lg.title;
+    var deduct = getSpDeductPct(G.maxInnings);
+    var spStartStam = 100 - deduct;
+
+    var awayCtrl = getSideController('away');
+    var homeCtrl = getSideController('home');
+
+    var awayBadge = document.getElementById('awayRoleBadge');
+    awayBadge.textContent = awayCtrl === 'CPU' ? 'CPU 電腦操控' : (awayCtrl + ' 玩家操控');
+    awayBadge.className = 'role-badge' + (awayCtrl === 'CPU' ? ' cpu' : (awayCtrl === '2P' ? ' p2' : ''));
+
+    var homeBadge = document.getElementById('homeRoleBadge');
+    homeBadge.textContent = homeCtrl === 'CPU' ? 'CPU 電腦操控' : (homeCtrl + ' 玩家操控');
+    homeBadge.className = 'role-badge' + (homeCtrl === 'CPU' ? ' cpu' : (homeCtrl === '2P' ? ' p2' : ''));
+
+    document.getElementById('awayDiffGroup').classList.toggle('hidden', awayCtrl !== 'CPU');
+    document.getElementById('homeDiffGroup').classList.toggle('hidden', homeCtrl !== 'CPU');
+
+    function buildSide(side) {
+      var isAway = side === 'away';
+      var idx = isAway ? G.awayIdx : G.homeIdx;
+      var ctrl = isAway ? awayCtrl : homeCtrl;
+      var team = lg.teams[idx];
+
+      document.getElementById(isAway ? 'awayHeaderName' : 'homeHeaderName').innerHTML =
+        badgeHtml(team) + ' ' + team.name;
+      document.getElementById(isAway ? 'awayRosterTitle' : 'homeRosterTitle').innerHTML =
+        badgeHtml(team) + ' ' + team.name + ' (' + ctrl + ')';
+      document.getElementById(isAway ? 'awayCheerLabel' : 'homeCheerLabel').textContent = '📣 ' + team.cheer;
+      document.getElementById(isAway ? 'awaySpHint' : 'homeSpHint').textContent =
+        '五大牛棚投手（' + G.maxInnings + '局制先發扣除' + deduct + '% → 開局體力 ' + spStartStam + '%）：';
+
+      var grid = document.getElementById(isAway ? 'awayTeamGrid' : 'homeTeamGrid');
+      grid.innerHTML = '';
+      lg.teams.forEach(function(t, i) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'team-card' + (i === idx ? ' selected' : '');
+        btn.innerHTML = '<div><div class="tc-name">' + badgeHtml(t) + ' ' + t.name + '</div><div class="tc-cheer">📣 ' + t.cheer + '</div></div>' +
+          (i === idx ? '<span class="tc-tag">已選</span>' : '');
+        btn.onclick = function() {
+          playSfx('click');
+          if (isAway) G.awayIdx = i;
+          else G.homeIdx = i;
+          persistSave();
+          renderLobby();
+        };
+        grid.appendChild(btn);
+      });
+
+      var pills = document.getElementById(isAway ? 'awayLineupPills' : 'homeLineupPills');
+      pills.innerHTML = team.lineup.map(function(p, i) {
+        var bolt = p.spd === 'S' ? '⚡S' : '';
+        return '<span class="lp-chip">' + (i + 1) + '.' + p.name + '(' + p.pos + '/' + p.bat + (bolt ? ' ' + bolt : '') + ')</span>';
+      }).join('');
+
+      var pRows = document.getElementById(isAway ? 'awayPitcherRows' : 'homePitcherRows');
+      pRows.innerHTML = team.pitchers.map(function(p, pi) {
+        var isSp = pi === 0 || p.role === 'SP';
+        var st = isSp ? spStartStam : 100;
+        var pText = p.pitches.slice(0, 5).map(function(pn) {
+          return p.ace.indexOf(pn) !== -1 ? '<b style="color:#fbbf24;">★' + pn + '</b>' : pn;
+        }).join('、');
+        return '<div class="p-row' + (isSp ? ' sp-selected' : '') + '">' +
+          '<div><b style="color:#38bdf8;">' + p.role + ' ' + p.name + '</b> ' + pText + '</div>' +
+          '<span style="color:' + (st <= 10 ? '#f43f5e' : (st < 40 ? '#fbbf24' : '#34d399')) + ';font-weight:800;white-space:nowrap;">體力 ' + st + '%</span>' +
+        '</div>';
+      }).join('');
+    }
+
+    buildSide('away');
+    buildSide('home');
+  }
+
+  /* ==================== START MATCH ==================== */
+  window.startMatch = function() {
+    playSfx('click');
+    var lg = LEAGUES[G.league];
+    G.awayTeam = JSON.parse(JSON.stringify(lg.teams[G.awayIdx]));
+    G.homeTeam = JSON.parse(JSON.stringify(lg.teams[G.homeIdx]));
+
+    var deduct = getSpDeductPct(G.maxInnings);
+    G.awayTeam.pitchers[0].stamina = Math.max(0, 100 - deduct);
+    G.homeTeam.pitchers[0].stamina = Math.max(0, 100 - deduct);
+
+    [G.awayTeam, G.homeTeam].forEach(function(tm) {
+      tm.pitchers.forEach(function(pt) { pt.pitchCount = 0; });
+      tm.lineup.forEach(function(bt) {
+        bt.ab = 0;
+        bt.hits = 0;
+        bt.hr = 0;
+        bt.rbi = 0;
+        bt.bb = 0;
+        bt.logs = [];
+      });
+    });
+
+    G.inning = 1;
+    G.top = true;
+    G.balls = 0;
+    G.strikes = 0;
+    G.outs = 0;
+    G.bases = [null, null, null];
+    G.awayRuns = 0;
+    G.homeRuns = 0;
+    G.awayBatIdx = 0;
+    G.homeBatIdx = 0;
+    G.awayPitcherIdx = 0;
+    G.homePitcherIdx = 0;
+    G.pitchoutUsed = 0;
+    G.awayMom = 20;
+    G.homeMom = 20;
+    G.camMode = 'catcher';
+    G.busy = false;
+    G.gameOver = false;
+    G.lastThrownPitch = null;
+    G.lastThrownSpd = null;
+
+    document.getElementById('lobbyScreen').classList.add('hidden');
+    document.getElementById('endGameModal').classList.add('hidden');
+    document.getElementById('gameScreen').classList.remove('hidden');
+
+    setLog('比賽開始！' + G.awayTeam.name + ' vs ' + G.homeTeam.name + '，請選擇投打策略！');
+    beginPlateAppearance();
+  };
+
+  function beginPlateAppearance() {
+    G.camMode = 'catcher';
+    G.pitchLocked = false;
+    G.batLocked = false;
+    G.defRallyActive = false;
+    G.offRallyActive = false;
+    G.busy = false;
+    G.pvpTurnStage = 'pitch';
+
+    var p = getPitcher();
+    if (p.pitches.indexOf(G.selPitch) === -1) {
+      G.selPitch = p.pitches[0];
+    }
+
+    if (p.stamina <= 10) {
+      setLog('🚨 警告：投手 ' + p.name + ' 體力僅剩 ' + Math.round(p.stamina) + '%（≤10%），控球與變化嚴重下滑，請點擊「牛棚換投」！');
+    }
+
+    if (isDefCpu()) {
+      cpuSelectPitch();
+    }
+    if (isOffCpu()) {
+      cpuSelectBat();
+    }
+
+    renderArena();
+    drawStadium();
+  }
+
+  /* ==================== RENDER ARENA & AWB SCOREBUG ==================== */
+  function renderArena() {
+    var lg = LEAGUES[G.league];
+    var diffLabel = G.diff === 'easy' ? '🌱 新秀' : (G.diff === 'hard' ? '🔥 傳奇' : '⚾ 職棒');
+    var awayCtrl = getSideController('away');
+    var homeCtrl = getSideController('home');
+
+    document.getElementById('sbAwayLabel').innerHTML = '[' + awayCtrl + '] ' + badgeHtml(G.awayTeam) + ' ' + G.awayTeam.short;
+    document.getElementById('sbHomeLabel').innerHTML = badgeHtml(G.homeTeam) + ' ' + G.homeTeam.short + ' [' + homeCtrl + ']';
+    document.getElementById('sbAwayScore').textContent = G.awayRuns;
+    document.getElementById('sbHomeScore').textContent = G.homeRuns;
+    document.getElementById('sbInningPill').textContent = G.inning + '局' + (G.top ? '上' : '下') + (G.mode === 'cpu' ? ' ' + diffLabel : ' 雙人');
+
+    var p = getPitcher();
+    var b = getBatter();
+    var batNum = (G.top ? G.awayBatIdx : G.homeBatIdx) + 1;
+    var defCtrl = getDefController();
+    var offCtrl = getOffController();
+
+    document.getElementById('matchupHeadline').textContent = p.name + ' vs ' + batNum + '棒 ' + b.name;
+
+    var statusPill = document.getElementById('turnStatusPill');
+    if (G.mode === 'pvp') {
+      if (G.pvpTurnStage === 'pitch') statusPill.textContent = defCtrl + ' 投球配球中 (防偷看)';
+      else if (G.pvpTurnStage === 'handoff_bat') statusPill.textContent = '請交棒給 ' + offCtrl + ' 打擊方';
+      else statusPill.textContent = offCtrl + ' 進攻打擊中';
+    } else {
+      if (isDefCpu()) statusPill.textContent = '1P 進攻打擊中';
+      else statusPill.textContent = '1P 投球配球中';
+    }
+
+    // Update 2026 AWB TV Broadcast Scorebug (Below Field)
+    document.getElementById('awbTri').textContent = G.top ? '▲' : '▼';
+    document.getElementById('awbInnNum').textContent = G.inning;
+    document.getElementById('awbOutText').textContent = G.outs + ' OUT';
+    document.getElementById('awbBase1').setAttribute('fill', G.bases[0] ? '#f59e0b' : '#ffffff');
+    document.getElementById('awbBase2').setAttribute('fill', G.bases[1] ? '#f59e0b' : '#ffffff');
+    document.getElementById('awbBase3').setAttribute('fill', G.bases[2] ? '#f59e0b' : '#ffffff');
+
+    ['awbB1','awbB2','awbB3'].forEach(function(id, i) { document.getElementById(id).classList.toggle('on', G.balls > i); });
+    ['awbS1','awbS2'].forEach(function(id, i) { document.getElementById(id).classList.toggle('on', G.strikes > i); });
+
+    // AWB Batter Plate
+    var avgStr = b.ab > 0 ? (b.hits / b.ab).toFixed(3).replace(/^0/, '') : '.000';
+    var todayText = b.logs.length > 0 ? (b.ab + '打數' + b.hits + '安打・' + b.logs.slice(-2).join('、')) : '首打席';
+    document.getElementById('awbBatName').textContent = batNum + '棒 ' + b.name + ' (' + b.pos + ')';
+    document.getElementById('awbBatToday').textContent = '今日成績：' + todayText;
+    document.getElementById('awbBatAvg').textContent = '打擊率 ' + avgStr;
+
+    // AWB Pitcher Plate (Anti-Peek: hide pitch type & speed until thrown!)
+    document.getElementById('awbPitRole').textContent = p.role;
+    document.getElementById('awbPitName').textContent = p.name;
+    document.getElementById('awbPitCount').textContent = 'P: ' + (p.pitchCount || 0);
+    if (G.lastThrownPitch) {
+      document.getElementById('awbPitPitch').textContent = '前球：' + G.lastThrownPitch;
+      document.getElementById('awbPitSpd').textContent = G.lastThrownSpd + ' km/h';
+    } else {
+      document.getElementById('awbPitPitch').textContent = '配球保密中・待投出揭曉';
+      document.getElementById('awbPitSpd').textContent = '-- km/h';
+    }
+    document.getElementById('awbLeagueBanner').textContent = lg.banner;
+
+    // Privacy / Anti-Cheat Masking for CPU & 1P-vs-2P Handoff
+    var pPanel = document.getElementById('pitcherPanel');
+    var bPanel = document.getElementById('batterPanel');
+    var pCover = document.getElementById('pitcherPrivacyCover');
+    var bCover = document.getElementById('batterPrivacyCover');
+    var btnHandPit = document.getElementById('btnHandoffToPitcher');
+    var btnHandBat = document.getElementById('btnHandoffToBatter');
+
+    var maskPitcher = false;
+    var maskBatter = false;
+    btnHandPit.classList.add('hidden');
+    btnHandBat.classList.add('hidden');
+
+    if (G.mode === 'cpu') {
+      if (isDefCpu()) {
+        maskPitcher = true;
+        document.getElementById('pitcherCoverIcon').textContent = '🛡️';
+        document.getElementById('pitcherCoverTitle').textContent = getDefTeam().name + ' (CPU 守備)';
+        document.getElementById('pitcherCoverDesc').textContent = '目前輪到你的打者進攻！請在右側選擇揮棒策略、猜直球/變化球與瞄準揮棒點。';
+      }
+      if (isOffCpu()) {
+        maskBatter = true;
+        document.getElementById('batterCoverIcon').textContent = '⚾';
+        document.getElementById('batterCoverTitle').textContent = getOffTeam().name + ' (CPU 進攻)';
+        document.getElementById('batterCoverDesc').textContent = '目前輪到你的投手防守！請在左側配球、牽制或牛棚換投。';
+      }
+    } else {
+      // 1P vs 2P Pass-and-Play Anti-Peek
+      if (G.pvpTurnStage === 'pitch') {
+        maskBatter = true;
+        document.getElementById('batterCoverIcon').textContent = '🔒';
+        document.getElementById('batterCoverTitle').textContent = offCtrl + ' 打擊面板已鎖定防偷看';
+        document.getElementById('batterCoverDesc').textContent = '請先由 ' + defCtrl + ' 完成配球並按下「🔒 鎖定配球」，之後再交棒給 ' + offCtrl + '。';
+      } else if (G.pvpTurnStage === 'handoff_bat') {
+        maskPitcher = true;
+        maskBatter = true;
+        document.getElementById('pitcherCoverIcon').textContent = '✅';
+        document.getElementById('pitcherCoverTitle').textContent = defCtrl + ' 已完成配球並保密遮蔽';
+        document.getElementById('pitcherCoverDesc').textContent = '球種與進壘點已隱藏，避免打擊方偷看。';
+
+        document.getElementById('batterCoverIcon').textContent = '👋';
+        document.getElementById('batterCoverTitle').textContent = '請將裝置交給 ' + offCtrl + ' (' + getOffTeam().name + ')';
+        document.getElementById('batterCoverDesc').textContent = '確認 ' + defCtrl + ' 已離開螢幕後，點擊下方按鈕開始打擊設定！';
+        btnHandBat.textContent = '👋 交棒確認：切換至 ' + offCtrl + ' 進攻打擊';
+        btnHandBat.classList.remove('hidden');
+      } else if (G.pvpTurnStage === 'bat') {
+        maskPitcher = true;
+        document.getElementById('pitcherCoverIcon').textContent = '✅';
+        document.getElementById('pitcherCoverTitle').textContent = defCtrl + ' 配球已保密鎖定';
+        document.getElementById('pitcherCoverDesc').textContent = '等待 ' + offCtrl + ' 鎖定打擊策略後即刻開球對決！';
+      }
+    }
+
+    pPanel.classList.toggle('is-panel-masked', maskPitcher);
+    pPanel.classList.toggle('is-masked-portrait', maskPitcher);
+    pCover.classList.toggle('hidden', !maskPitcher);
+
+    bPanel.classList.toggle('is-panel-masked', maskBatter);
+    bPanel.classList.toggle('is-masked-portrait', maskBatter);
+    bCover.classList.toggle('hidden', !maskBatter);
+
+    // Left Panel: Pitcher
+    var defTeam = getDefTeam();
+    document.getElementById('defSideLabel').innerHTML = '守備投球方 ' + defCtrl + '・' + badgeHtml(defTeam) + ' ' + defTeam.name;
+    document.getElementById('pitcherNameText').textContent = p.name + ' (' + p.role + ')';
+    document.getElementById('pitcherAceText').textContent = (p.role === 'SP' ? '王牌先發' : '牛棚投手') + ' | ' + p.ace.map(function(a) { return '★' + a; }).join(' ');
+
+    var meta = PITCH_INFO[G.selPitch] || { spd: 148 };
+    var stam = Math.max(0, Math.round(p.stamina));
+    var spdPenalty = stam <= 10 ? 7 : (stam < 40 ? 4 : 0);
+    document.getElementById('pitcherHandSpd').textContent = (p.hand === 'L' ? '左投' : '右投') + '・' + (meta.spd - spdPenalty) + 'km/h';
+
+    var stamEl = document.getElementById('pitcherStamText');
+    stamEl.textContent = '體力 ' + stam + '%';
+    stamEl.style.color = stam <= 10 ? '#f43f5e' : (stam < 40 ? '#fbbf24' : '#34d399');
+
+    document.getElementById('warnLow40').classList.toggle('hidden', !(stam < 40 && stam > 10));
+    document.getElementById('warnCrit10').classList.toggle('hidden', !(stam <= 10));
+
+    var defMom = G.top ? G.homeMom : G.awayMom;
+    document.getElementById('defCheerName').textContent = '📣 ' + defTeam.cheer;
+    document.getElementById('defMomentumText').textContent = '氣勢 ' + defMom + '%';
+    document.getElementById('defRallyStatus').textContent = G.defRallyActive ? '應援啟動中' : '應援待命';
+    document.getElementById('defRallyCard').classList.toggle('hyped', G.defRallyActive || defMom >= 60);
+    var btnDefRally = document.getElementById('btnDefRally');
+    btnDefRally.textContent = '⚡ 三振應援・壓制打者力量 (' + defMom + '%/100%)';
+    btnDefRally.classList.toggle('active', G.defRallyActive);
+
+    document.getElementById('btnPick1').disabled = !G.bases[0] || G.pitchLocked || G.busy;
+    document.getElementById('btnPick2').disabled = !G.bases[1] || G.pitchLocked || G.busy;
+    document.getElementById('btnPitchout').textContent = '防盜吊球 ' + G.pitchoutUsed + '/2';
+    document.getElementById('btnPitchout').disabled = G.pitchoutUsed >= 2 || G.pitchLocked || G.busy;
+
+    // 3x3 Pitch Grid
+    var pGrid = document.getElementById('pitchGrid3x3');
+    pGrid.innerHTML = '';
+    p.pitches.slice(0, 9).forEach(function(pn) {
+      var isAce = p.ace.indexOf(pn) !== -1;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'p-cell-btn' + (G.selPitch === pn ? ' selected' : '');
+      btn.textContent = pn === '蝴蝶球' ? '🦋 蝴蝶球' : (isAce ? '★ ' + pn : pn);
+      btn.onclick = function() {
+        if (G.pitchLocked || G.busy) return;
+        playSfx('click');
+        G.selPitch = pn;
+        renderArena();
+      };
+      pGrid.appendChild(btn);
+    });
+
+    // 5x5 Pitch Zone + Break Landing
+    var land = calcBreakLanding(G.selPitch, G.selPitchCell, p);
+    var pz = document.getElementById('pitchZone5x5');
+    pz.innerHTML = '';
+    for (var r = 0; r < 5; r++) {
+      for (var c = 0; c < 5; c++) {
+        (function(rr, cc) {
+          var box = document.createElement('button');
+          box.type = 'button';
+          var inK = rr >= 1 && rr <= 3 && cc >= 1 && cc <= 3;
+          box.className = 'z-box' + (inK ? ' strike' : '');
+          var isAim = G.selPitchCell.r === rr && G.selPitchCell.c === cc;
+          var isLand = land.r === rr && land.c === cc;
+          if (isAim) {
+            box.classList.add('pitch-aim');
+            box.textContent = '投';
+          } else {
+            box.textContent = '·';
+          }
+          if (isLand) box.classList.add('pitch-land');
+          box.onclick = function() {
+            if (G.pitchLocked || G.busy) return;
+            playSfx('click');
+            G.selPitchCell = { r: rr, c: cc };
+            renderArena();
+          };
+          pz.appendChild(box);
+        })(r, c);
+      }
+    }
+
+    document.getElementById('btnLockPitch').disabled = G.pitchLocked || G.busy;
+    document.getElementById('btnLockPitch').textContent = G.pitchLocked ? '✅ 已鎖定配球' : '🔒 鎖定配球';
+
+    // Right Panel: Batter
+    var offTeam = getOffTeam();
+    document.getElementById('offSideLabel').innerHTML = '進攻打擊方 ' + offCtrl + '・' + badgeHtml(offTeam) + ' ' + offTeam.name;
+    document.getElementById('batterPosBadge').textContent = batNum + '棒・' + b.pos;
+    document.getElementById('batterNameText').textContent = batNum + '棒 ' + b.name;
+    document.getElementById('batterAttrText').textContent = '力量 ' + b.pwr + ' | 擊球 ' + b.con;
+    document.getElementById('batterHandSpd').textContent = (b.bat === 'L' ? '左打' : (b.bat === 'S' ? '左右開弓' : '右打')) + ' | 速度 ' + b.spd;
+
+    var rList = [];
+    if (G.bases[0]) rList.push('一壘 ' + G.bases[0].name);
+    if (G.bases[1]) rList.push('二壘 ' + G.bases[1].name);
+    if (G.bases[2]) rList.push('三壘 ' + G.bases[2].name);
+    document.getElementById('runnerSummaryText').textContent = '壘上：' + (rList.length ? rList.join('、') : '無跑者');
+
+    var offMom = G.top ? G.awayMom : G.homeMom;
+    document.getElementById('offCheerName').textContent = '📣 ' + offTeam.cheer;
+    document.getElementById('offMomentumText').textContent = '氣勢 ' + offMom + '%';
+    document.getElementById('offRallyStatus').textContent = G.offRallyActive ? '嗆司啟動中' : '嗆司待命';
+    document.getElementById('offRallyCard').classList.toggle('hyped', G.offRallyActive || offMom >= 60);
+    var btnOffRally = document.getElementById('btnOffRally');
+    btnOffRally.textContent = '🔥 全場嗆司應援・干擾控球 (' + offMom + '%/100%)';
+    btnOffRally.classList.toggle('active', G.offRallyActive);
+
+    document.getElementById('btnSteal2').disabled = !G.bases[0] || !!G.bases[1] || G.batLocked || G.busy;
+    document.getElementById('btnSteal3').disabled = !G.bases[1] || !!G.bases[2] || G.batLocked || G.busy;
+    document.getElementById('btnStealDouble').disabled = !(G.bases[0] && G.bases[1] && !G.bases[2]) || G.batLocked || G.busy;
+
+    var bz = document.getElementById('batZone5x5');
+    bz.innerHTML = '';
+    for (var br = 0; br < 5; br++) {
+      for (var bc = 0; bc < 5; bc++) {
+        (function(rr, cc) {
+          var box = document.createElement('button');
+          box.type = 'button';
+          var inK = rr >= 1 && rr <= 3 && cc >= 1 && cc <= 3;
+          box.className = 'z-box' + (inK ? ' strike' : '');
+          if (G.selBatCell.r === rr && G.selBatCell.c === cc) {
+            box.classList.add('bat-aim');
+            box.textContent = '打';
+          } else {
+            box.textContent = '·';
+          }
+          box.onclick = function() {
+            if (G.batLocked || G.busy) return;
+            playSfx('click');
+            G.selBatCell = { r: rr, c: cc };
+            renderArena();
+          };
+          bz.appendChild(box);
+        })(br, bc);
+      }
+    }
+
+    document.getElementById('btnLockBat').disabled = G.batLocked || G.busy;
+    document.getElementById('btnLockBat').textContent = G.batLocked ? '✅ 已鎖定打擊策略' : '⚡ 鎖定打擊策略並準備揮棒';
+  }
+
+  /* ==================== BREAK MOVEMENT & STAMINA PENALTY ==================== */
+  function calcBreakLanding(pitchName, aim, pitcher) {
+    var meta = PITCH_INFO[pitchName] || { dx: 0, dy: 0 };
+    var isAce = pitcher.ace.indexOf(pitchName) !== -1;
+    var breakFactor = pitcher.stamina <= 10 ? 0.55 : (pitcher.stamina < 40 ? 0.78 : 1.0);
+    var mult = (isAce ? 1.35 : 1.0) * breakFactor;
+    var handSign = pitcher.hand === 'L' ? -1 : 1;
+    var sidearm = pitcher.arm === 'sidearm' ? 1.25 : 1.0;
+
+    var dc = Math.round(meta.dx * mult * handSign * sidearm);
+    var dr = Math.round(meta.dy * mult);
+    return {
+      r: Math.max(0, Math.min(4, aim.r + dr)),
+      c: Math.max(0, Math.min(4, aim.c + dc))
+    };
+  }
+
+  function applyControlScatter(cell, pitcher) {
+    var errChance = pitcher.stamina <= 10 ? 0.65 : (pitcher.stamina < 40 ? 0.35 : 0.05);
+    if (G.offRallyActive) errChance += 0.15;
+    if (Math.random() >= errChance) return cell;
+
+    var shiftR = Math.floor(Math.random() * 3) - 1;
+    var shiftC = Math.floor(Math.random() * 3) - 1;
+    return {
+      r: Math.max(0, Math.min(4, cell.r + shiftR)),
+      c: Math.max(0, Math.min(4, cell.c + shiftC))
+    };
+  }
+
+  /* ==================== CPU AI ==================== */
+  function cpuSelectPitch() {
+    var p = getPitcher();
+    var pool = p.pitches.concat(p.ace);
+    G.selPitch = pool[Math.floor(Math.random() * pool.length)];
+    var bias = G.diff === 'hard' ? [1,2,3,4] : [1,2,3];
+    G.selPitchCell = {
+      r: bias[Math.floor(Math.random() * bias.length)],
+      c: bias[Math.floor(Math.random() * bias.length)]
+    };
+    G.selShift = (G.bases[2] && G.outs < 2) ? 'infield_in' : 'normal';
+    G.pitchLocked = true;
+  }
+
+  function cpuSelectBat() {
+    G.selGuess = Math.random() < 0.45 ? 'fast' : (Math.random() < 0.8 ? 'break' : 'none');
+    G.selBatCell = { r: 1 + Math.floor(Math.random() * 3), c: 1 + Math.floor(Math.random() * 3) };
+    G.selSwing = (G.balls === 3 && G.strikes < 2) ? 'take' : (Math.random() < 0.35 ? 'power' : 'contact');
+    G.batLocked = true;
+  }
+
+  /* ==================== RESOLVE PLAY ==================== */
+  function resolvePlay() {
+    if (!G.pitchLocked || !G.batLocked || G.busy || G.gameOver) return;
+    G.busy = true;
+    playSfx('pitch');
+
+    var p = getPitcher();
+    var b = getBatter();
+    var meta = PITCH_INFO[G.selPitch] || { cat: 'fast', spd: 148 };
+
+    // Increment pitch count & deduct stamina immediately
+    p.pitchCount = (p.pitchCount || 0) + 1;
+    var isSp = p.role === 'SP';
+    var isAce = p.ace.indexOf(G.selPitch) !== -1;
+    var drain = isSp ? 3.2 : 6.0;
+    if (isAce) drain += 1.2;
+    if (G.bases.some(Boolean)) drain += 0.5;
+    p.stamina = Math.max(0, p.stamina - drain);
+    clampCounts();
+
+    var spdPenalty = p.stamina <= 10 ? 7 : (p.stamina < 40 ? 4 : 0);
+    var actualSpd = meta.spd - spdPenalty;
+    var thrownPitchName = (isAce ? '★' : '') + G.selPitch;
+
+    var rawLand = calcBreakLanding(G.selPitch, G.selPitchCell, p);
+    var finalLand = applyControlScatter(rawLand, p);
+    var inStrikeZone = finalLand.r >= 1 && finalLand.r <= 3 && finalLand.c >= 1 && finalLand.c <= 3;
+
+    renderArena();
+
+    animateBall(G.selPitchCell, finalLand, function() {
+      // Reveal thrown pitch & speed on AWB Scorebug ONLY AFTER pitch is thrown!
+      G.lastThrownPitch = thrownPitchName;
+      G.lastThrownSpd = actualSpd;
+
+      var swing = G.selSwing;
+      var guessedCat = (G.selGuess === meta.cat);
+      var dist = Math.abs(finalLand.r - G.selBatCell.r) + Math.abs(finalLand.c - G.selBatCell.c);
+
+      // 1. Take pitch
+      if (swing === 'take') {
+        if (inStrikeZone) {
+          G.strikes++;
+          addMom(true, 6);
+          setLog('👀 ' + p.name + ' 投出 ' + actualSpd + 'km/h ' + thrownPitchName + '，' + b.name + ' 選球未揮棒削進好球帶！(' + G.balls + 'B-' + G.strikes + 'S)');
+          if (G.strikes >= 3) recordK(b, thrownPitchName, actualSpd);
+          else { clampCounts(); beginPlateAppearance(); }
+        } else {
+          G.balls++;
+          addMom(false, 5);
+          setLog('🟢 ' + p.name + ' 投出 ' + actualSpd + 'km/h ' + thrownPitchName + '，' + b.name + ' 精準選掉壞球！(' + G.balls + 'B-' + G.strikes + 'S)');
+          if (G.balls >= 4) {
+            b.bb++;
+            b.logs.push('四壞');
+            setLog('🚶 四壞球保送！' + b.name + ' 選掉 ' + thrownPitchName + ' 踏上一壘！');
+            walkRunner(b);
+            advanceBatter();
+            beginPlateAppearance();
+          } else {
+            clampCounts();
+            beginPlateAppearance();
+          }
+        }
+        return;
+      }
+
+      // 2. Contact probability
+      var contact = 0.65 + (b.con - 80) * 0.008;
+      if (guessedCat) contact += 0.16;
+      if (G.selGuess === 'none') contact += 0.06;
+      if (dist === 0) contact += 0.16;
+      else if (dist >= 3) contact -= 0.24;
+      if (!inStrikeZone) contact -= 0.22;
+      if (isAce) contact -= 0.10;
+      if (p.stamina <= 10) contact += 0.22;
+      else if (p.stamina < 40) contact += 0.12;
+      if (G.offRallyActive) contact += 0.08;
+      if (G.defRallyActive) contact -= 0.08;
+      if (swing === 'power') contact -= 0.12;
+      if (swing === 'contact' || swing === 'bunt') contact += 0.15;
+
+      if (Math.random() > Math.max(0.14, Math.min(0.93, contact))) {
+        G.strikes++;
+        addMom(true, 8);
+        setLog('⚾ ' + p.name + ' 投出 ' + actualSpd + 'km/h ' + thrownPitchName + '，' + b.name + ' 揮棒落空！(' + G.balls + 'B-' + G.strikes + 'S)');
+        if (G.strikes >= 3) recordK(b, thrownPitchName, actualSpd);
+        else { clampCounts(); beginPlateAppearance(); }
+        return;
+      }
+
+      // 3. Ball put in play -> Auto switch to full field view
+      G.camMode = 'field';
+      playSfx('hit');
+
+      if (swing === 'bunt') {
+        if (G.bases.some(Boolean) && G.outs < 2) {
+          var buntRuns = hitRunners(1, null);
+          G.outs++;
+          b.logs.push('犧觸');
+          setLog('🎯 犧牲觸擊成功！' + b.name + ' 點出短打推進跑者' + (buntRuns ? '並送回 ' + buntRuns + ' 分' : '') + '！');
+        } else {
+          b.ab++;
+          b.logs.push('觸擊出局');
+          G.outs++;
+          setLog('🎯 觸擊點成內野飛球遭接殺出局！');
+        }
+        advanceBatter();
+        if (!checkHalfEnd()) beginPlateAppearance();
+        return;
+      }
+
+      var powerScore = (b.pwr * 0.48 + b.con * 0.52) / 100;
+      if (guessedCat) powerScore += 0.14;
+      if (dist === 0) powerScore += 0.14;
+      if (swing === 'power') powerScore += 0.13;
+      if (p.stamina <= 10) powerScore += 0.16;
+      else if (p.stamina < 40) powerScore += 0.08;
+      if (isAce) powerScore -= 0.07;
+
+      var roll = Math.random() * powerScore;
+      b.ab++;
+      if (roll > 0.68 && swing === 'power') {
+        playSfx('hr');
+        var hrRuns = 1 + G.bases.filter(Boolean).length;
+        b.hits++;
+        b.hr++;
+        b.rbi += hrRuns;
+        b.logs.push('全壘打');
+        scoreRuns(hrRuns);
+        G.bases = [null, null, null];
+        addMom(false, 22);
+        setLog('🎆 全壘打！！' + b.name + ' 砲轟 ' + p.name + ' 的 ' + thrownPitchName + '，灌進 ' + hrRuns + ' 分！');
+        advanceBatter();
+        if (!checkWalkoff()) beginPlateAppearance();
+      } else if (roll > 0.50) {
+        var ext = (b.spd === 'S' && Math.random() < 0.35) ? 3 : 2;
+        var sc = hitRunners(ext, b);
+        b.hits++;
+        b.rbi += sc;
+        b.logs.push(ext === 3 ? '三壘安' : '二壘安');
+        addMom(false, 14);
+        setLog('🔥 長打出現！' + b.name + ' 狙擊 ' + thrownPitchName + ' 擊出' + (ext === 3 ? '三壘安打' : '二壘安打') + '！' + (sc ? '送回 ' + sc + ' 分！' : ''));
+        advanceBatter();
+        if (!checkWalkoff()) beginPlateAppearance();
+      } else if (roll > 0.32) {
+        var sc2 = hitRunners(1, b);
+        b.hits++;
+        b.rbi += sc2;
+        b.logs.push('一壘安');
+        addMom(false, 9);
+        setLog('⚾ 安打！' + b.name + ' 擊穿防線形成一壘安打！' + (sc2 ? '帶有 ' + sc2 + ' 分打點！' : ''));
+        advanceBatter();
+        if (!checkWalkoff()) beginPlateAppearance();
+      } else {
+        b.logs.push('出局');
+        G.outs++;
+        addMom(true, 7);
+        setLog('🧤 ' + b.name + ' 擊出強勁球遭守備美技接殺出局！');
+        advanceBatter();
+        if (!checkHalfEnd()) beginPlateAppearance();
+      }
+    });
+  }
+
+  function recordK(b, pitchName, spd) {
+    b.ab++;
+    b.logs.push('三振');
+    G.outs++;
+    addMom(true, 12);
+    setLog('🔥 三振出局！！' + getPitcher().name + ' 以 ' + spd + 'km/h ' + pitchName + ' 三振 ' + b.name + '！');
+    advanceBatter();
+    if (!checkHalfEnd()) beginPlateAppearance();
+  }
+
+  function addMom(toDef, val) {
+    if (toDef) {
+      if (G.top) G.homeMom = Math.min(100, G.homeMom + val);
+      else G.awayMom = Math.min(100, G.awayMom + val);
+    } else {
+      if (G.top) G.awayMom = Math.min(100, G.awayMom + val);
+      else G.homeMom = Math.min(100, G.homeMom + val);
+    }
+  }
+
+  function scoreRuns(n) {
+    if (G.top) G.awayRuns += n;
+    else G.homeRuns += n;
+  }
+
+  function walkRunner(b) {
+    if (G.bases[0] && G.bases[1] && G.bases[2]) { scoreRuns(1); b.rbi++; }
+    if (G.bases[0] && G.bases[1]) G.bases[2] = G.bases[1];
+    if (G.bases[0]) G.bases[1] = G.bases[0];
+    G.bases[0] = b;
+    checkWalkoff();
+  }
+
+  function hitRunners(count, b) {
+    var sc = 0;
+    for (var i = 2; i >= 0; i--) {
+      if (!G.bases[i]) continue;
+      if (i + count >= 3) { sc++; G.bases[i] = null; }
+      else { G.bases[i + count] = G.bases[i]; G.bases[i] = null; }
+    }
+    if (b) {
+      if (count >= 4) sc++;
+      else G.bases[count - 1] = b;
+    }
+    scoreRuns(sc);
+    return sc;
+  }
+
+  function advanceBatter() {
+    G.balls = 0;
+    G.strikes = 0;
+    if (G.top) G.awayBatIdx = (G.awayBatIdx + 1) % 9;
+    else G.homeBatIdx = (G.homeBatIdx + 1) % 9;
+  }
+
+  function checkWalkoff() {
+    if (!G.top && G.inning >= G.maxInnings && G.homeRuns > G.awayRuns) {
+      finishMatch('再見安打／再見攻勢結束比賽！');
+      return true;
+    }
+    return false;
+  }
+
+  function checkHalfEnd() {
+    if (G.outs < 3) return false;
+    G.outs = 0;
+    G.balls = 0;
+    G.strikes = 0;
+    G.bases = [null, null, null];
+
+    // If top of final inning just ended and Home is already ahead
+    if (G.top && G.inning >= G.maxInnings && G.homeRuns > G.awayRuns) {
+      finishMatch('主隊領先無需進行下半局！');
+      return true;
+    }
+    // If bottom of regulation/extra inning ended and score is not tied
+    if (!G.top && G.inning >= G.maxInnings && G.awayRuns !== G.homeRuns) {
+      finishMatch('正規局數結束！');
+      return true;
+    }
+
+    if (G.top) {
+      G.top = false;
+    } else {
+      G.top = true;
+      G.inning++;
+    }
+    setLog('🔄 三出局攻守交換！進入 ' + G.inning + ' 局' + (G.top ? '上半' : '下半') + '。');
+    beginPlateAppearance();
+    return true;
+  }
+
+  function finishMatch(reason) {
+    G.gameOver = true;
+    G.busy = false;
+    var winSide = G.awayRuns > G.homeRuns ? 'away' : 'home';
+    var winTeam = winSide === 'away' ? G.awayTeam : G.homeTeam;
+    var userRuns = G.userSide === 'away' ? G.awayRuns : G.homeRuns;
+
+    SaveData.games += 1;
+    if (G.mode === 'cpu' && winSide === G.userSide) {
+      SaveData.wins += 1;
+    }
+    if (userRuns > SaveData.highScore) {
+      SaveData.highScore = userRuns;
+    }
+    persistSave();
+
+    var msg = '🏆 ' + reason + ' 最終比數 ' + G.awayTeam.name + ' ' + G.awayRuns + ' : ' + G.homeRuns + ' ' + G.homeTeam.name + '，由【' + winTeam.name + '】獲勝！';
+    setLog(msg);
+    renderArena();
+    drawStadium();
+
+    document.getElementById('endGameTitle').textContent = '🏆 ' + winTeam.name + ' 獲勝！';
+    document.getElementById('endGameSummary').textContent = msg;
+    document.getElementById('endGameModal').classList.remove('hidden');
+  }
+
+  /* ==================== CANVAS RENDERING (HIGH-DPI & NO FIELD NAMEPLATES) ==================== */
+  var cheerPhase = 0;
+  function drawStadium() {
+    try {
+      var canvas = document.getElementById('stadiumCanvas');
+      var box = document.getElementById('stadiumBox');
+      if (!canvas || !box) return;
+      var rect = box.getBoundingClientRect();
+      var cssW = Math.max(480, Math.floor(rect.width || 760));
+      var cssH = Math.max(280, Math.floor(rect.height || 430));
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      if (canvas.width !== cssW * dpr || canvas.height !== cssH * dpr) {
+        canvas.width = cssW * dpr;
+        canvas.height = cssH * dpr;
+      }
+
+      var ctx = canvas.getContext('2d');
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      var W = cssW, H = cssH;
+      ctx.clearRect(0, 0, W, H);
+
+      if (G.camMode === 'field') {
+        // Full Overhead Field View (Auto-switched on batted ball)
+        var skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+        skyGrad.addColorStop(0, '#091426');
+        skyGrad.addColorStop(0.28, '#14532d');
+        skyGrad.addColorStop(1, '#166534');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Outfield warning track & fence
+        ctx.beginPath();
+        ctx.arc(W / 2, H - 30, Math.min(W * 0.48, H * 0.85), Math.PI * 1.12, Math.PI * 1.88);
+        ctx.lineWidth = 8;
+        ctx.strokeStyle = '#1e3a8a';
+        ctx.stroke();
+
+        // Dirt Diamond
+        var dSize = Math.min(W * 0.19, H * 0.30);
+        var homeY = H - 46;
+        ctx.beginPath();
+        ctx.moveTo(W / 2, homeY);
+        ctx.lineTo(W / 2 + dSize, homeY - dSize);
+        ctx.lineTo(W / 2, homeY - dSize * 2);
+        ctx.lineTo(W / 2 - dSize, homeY - dSize);
+        ctx.closePath();
+        ctx.fillStyle = '#853214';
+        ctx.fill();
+
+        // Inner Grass
+        var iSize = dSize * 0.68;
+        ctx.beginPath();
+        ctx.moveTo(W / 2, homeY - (dSize - iSize));
+        ctx.lineTo(W / 2 + iSize, homeY - dSize);
+        ctx.lineTo(W / 2, homeY - dSize - iSize);
+        ctx.lineTo(W / 2 - iSize, homeY - dSize);
+        ctx.closePath();
+        ctx.fillStyle = '#166534';
+        ctx.fill();
+
+        // Bases
+        var bPts = [
+          { x: W / 2 + dSize * 0.92, y: homeY - dSize, on: !!G.bases[0] },
+          { x: W / 2,                y: homeY - dSize * 1.92, on: !!G.bases[1] },
+          { x: W / 2 - dSize * 0.92, y: homeY - dSize, on: !!G.bases[2] }
+        ];
+        bPts.forEach(function(pt) {
+          ctx.fillStyle = pt.on ? '#fbbf24' : '#ffffff';
+          ctx.fillRect(pt.x - 7, pt.y - 7, 14, 14);
+        });
+      } else {
+        // 3D Pitcher-Catcher View (Clean field, NO floating nameplates)
+        var sky = ctx.createLinearGradient(0, 0, 0, H * 0.48);
+        sky.addColorStop(0, '#070d1a');
+        sky.addColorStop(1, '#111e38');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, H * 0.48);
+
+        // Left & Right Floodlight Towers
+        [W * 0.14, W * 0.86].forEach(function(lx) {
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(lx, H * 0.48);
+          ctx.lineTo(lx, H * 0.14);
+          ctx.stroke();
+
+          // Light bank
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(lx - 22, H * 0.11, 44, 20);
+          ctx.fillStyle = '#fef08a';
+          for (var r = 0; r < 2; r++) {
+            for (var c = 0; c < 4; c++) {
+              ctx.beginPath();
+              ctx.arc(lx - 15 + c * 10, H * 0.13 + r * 8, 2.3, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+          // Soft light beam
+          var beam = ctx.createRadialGradient(lx, H * 0.15, 5, lx, H * 0.35, 130);
+          beam.addColorStop(0, 'rgba(254, 240, 138, 0.16)');
+          beam.addColorStop(1, 'rgba(254, 240, 138, 0)');
+          ctx.fillStyle = beam;
+          ctx.fillRect(lx - 130, H * 0.1, 260, H * 0.45);
+        });
+
+        // Grass horizon with mowing stripes
+        var grassY = H * 0.47;
+        ctx.fillStyle = '#14532d';
+        ctx.fillRect(0, grassY, W, H - grassY);
+
+        ctx.fillStyle = 'rgba(22, 101, 52, 0.65)';
+        for (var s = 0; s < 6; s += 2) {
+          var sy = grassY + (H - grassY) * (s / 6);
+          var sh = (H - grassY) / 6;
+          ctx.fillRect(0, sy, W, sh);
+        }
+
+        // Infield grass arc
+        ctx.beginPath();
+        ctx.ellipse(W / 2, H * 0.70, W * 0.40, H * 0.21, 0, Math.PI, Math.PI * 2);
+        ctx.fillStyle = '#166534';
+        ctx.fill();
+
+        // Pitcher's Mound
+        var moundY = H * 0.51;
+        ctx.beginPath();
+        ctx.ellipse(W / 2, moundY, 74, 24, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#853214';
+        ctx.fill();
+
+        // Pitcher Marker (Clean dot, no text overlay)
+        ctx.beginPath();
+        ctx.arc(W / 2, moundY - 10, 7.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Corner Infielders
+        [W * 0.22, W * 0.78].forEach(function(ix) {
+          ctx.beginPath();
+          ctx.arc(ix, H * 0.60, 6, 0, Math.PI * 2);
+          ctx.fillStyle = '#ef4444';
+          ctx.fill();
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(ix - 5, H * 0.63);
+          ctx.lineTo(ix, H * 0.645);
+          ctx.lineTo(ix + 5, H * 0.63);
+          ctx.stroke();
+        });
+
+        // Home Plate Dirt Circle
+        var homeDirtY = H * 0.83;
+        ctx.beginPath();
+        ctx.ellipse(W / 2, homeDirtY, 134, 42, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#853214';
+        ctx.fill();
+
+        // Strike Zone 3x3 Grid Frame
+        var zw = 84, zh = 58;
+        var zx = W / 2 - zw / 2, zy = H * 0.73;
+        ctx.strokeStyle = 'rgba(255,255,255,0.48)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(zx, zy, zw, zh);
+        ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+        ctx.lineWidth = 1;
+        for (var gx = 1; gx < 3; gx++) {
+          ctx.beginPath();
+          ctx.moveTo(zx + (zw / 3) * gx, zy);
+          ctx.lineTo(zx + (zw / 3) * gx, zy + zh);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(zx, zy + (zh / 3) * gx);
+          ctx.lineTo(zx + zw, zy + (zh / 3) * gx);
+          ctx.stroke();
+        }
+
+        // Batter Marker (Clean dot, no text overlay)
+        ctx.beginPath();
+        ctx.arc(W / 2 - 58, H * 0.80, 7.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Animated Sideline Cheerleaders (Left & Right Dugout Edge)
+        var bounce = Math.sin(cheerPhase) * 3;
+        [W * 0.16, W * 0.84].forEach(function(cx, sideIdx) {
+          for (var k = -2; k <= 2; k++) {
+            var px = cx + k * 14;
+            var py = H * 0.91 + ((k % 2 === 0) ? bounce : -bounce);
+            ctx.beginPath();
+            ctx.arc(px, py, 3.8, 0, Math.PI * 2);
+            ctx.fillStyle = sideIdx === 0 ? '#38bdf8' : '#fbbf24';
+            ctx.fill();
+            // Pom-poms
+            ctx.beginPath();
+            ctx.arc(px - 4, py - 4, 2.2, 0, Math.PI * 2);
+            ctx.arc(px + 4, py - 4, 2.2, 0, Math.PI * 2);
+            ctx.fillStyle = '#f43f5e';
+            ctx.fill();
+          }
+        });
+
+        // Animated Pitch Ball with Trail
+        if (G.animBall) {
+          var t = G.animBall.t;
+          var aim = G.animBall.aim;
+          var land = G.animBall.land;
+          var sx = W / 2, sy = moundY - 10;
+          var ex = zx + (land.c + 0.5) * (zw / 5);
+          var ey = zy + (land.r + 0.5) * (zh / 5);
+          var cx = zx + (aim.c + 0.5) * (zw / 5);
+          var cy = zy + (aim.r + 0.5) * (zh / 5) - 18;
+
+          var bx = (1 - t) * (1 - t) * sx + 2 * (1 - t) * t * cx + t * t * ex;
+          var by = (1 - t) * (1 - t) * sy + 2 * (1 - t) * t * cy + t * t * ey;
+
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.quadraticCurveTo(cx, cy, bx, by);
+          ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(bx, by, 4 + t * 5, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.strokeStyle = '#ef4444';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    } catch (e) {}
+  }
+
+  function animateBall(aim, land, done) {
+    var start = performance.now();
+    var dur = 460;
+    function frame(now) {
+      var t = Math.min(1, (now - start) / dur);
+      G.animBall = { t: t, aim: aim, land: land };
+      drawStadium();
+      if (t < 1) {
+        requestAnimationFrame(frame);
+      } else {
+        G.animBall = null;
+        drawStadium();
+        done();
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // Gentle sideline cheerleader animation loop when in battle screen
+  setInterval(function() {
+    if (!document.getElementById('gameScreen').classList.contains('hidden') && !G.animBall) {
+      cheerPhase += 0.45;
+      drawStadium();
+    }
+  }, 260);
+
+  /* ==================== EVENT BINDINGS (TOUCH + CLICK SAFE) ==================== */
+  function bindTap(el, handler) {
+    if (!el) return;
+    var lastTime = 0;
+    function wrapped(e) {
+      var now = Date.now();
+      if (now - lastTime < 220) return;
+      lastTime = now;
+      if (e && e.type === 'touchend') e.preventDefault();
+      handler(e);
+    }
+    el.addEventListener('click', wrapped);
+    el.addEventListener('touchend', wrapped, { passive: false });
+  }
+
+  function initAllBindings() {
+    // Portal league cards & buttons
+    document.querySelectorAll('[data-enter-league]').forEach(function(el) {
+      bindTap(el, function() {
+        window.enterLeague(el.getAttribute('data-enter-league'));
+      });
+    });
+
+    // Lobby controls
+    bindTap(document.getElementById('btnBackPortal'), window.backToPortal);
+    bindTap(document.getElementById('lobbySoundBtn'), window.toggleSound);
+    bindTap(document.getElementById('btnSwapSides'), window.swapSides);
+    bindTap(document.getElementById('btnStartMatch'), window.startMatch);
+
+    document.querySelectorAll('#modeGroup .pill-btn').forEach(function(b) {
+      bindTap(b, function() {
+        playSfx('click');
+        document.querySelectorAll('#modeGroup .pill-btn').forEach(function(x) { x.classList.remove('active'); });
+        b.classList.add('active');
+        G.mode = b.dataset.mode;
+        persistSave();
+        renderLobby();
+      });
+    });
+
+    document.querySelectorAll('#inningGroup .pill-btn').forEach(function(b) {
+      bindTap(b, function() {
+        playSfx('click');
+        document.querySelectorAll('#inningGroup .pill-btn').forEach(function(x) { x.classList.remove('active'); });
+        b.classList.add('active');
+        G.maxInnings = parseInt(b.dataset.inn, 10);
+        persistSave();
+        renderLobby();
+      });
+    });
+
+    document.querySelectorAll('.diff-btn').forEach(function(b) {
+      bindTap(b, function() {
+        playSfx('click');
+        var d = b.dataset.diff;
+        G.diff = d;
+        document.querySelectorAll('.diff-btn').forEach(function(x) {
+          x.classList.toggle('active', x.dataset.diff === d);
+        });
+        persistSave();
+      });
+    });
+
+    // Top bar & utility buttons
+    bindTap(document.getElementById('gameSoundBtn'), window.toggleSound);
+    bindTap(document.getElementById('btnToggleFlip'), window.toggleFlip);
+    bindTap(document.getElementById('btnReturnLobby'), window.returnLobby);
+
+    // Bullpen
+    bindTap(document.getElementById('btnOpenBullpen'), function() {
+      if (isDefCpu()) {
+        setLog('⚠️ 目前為電腦守備回合，無法替電腦換投。');
+        return;
+      }
+      if (G.pitchLocked || G.busy) return;
+      playSfx('click');
+      var def = getDefTeam();
+      var curIdx = G.top ? G.homePitcherIdx : G.awayPitcherIdx;
+      var list = document.getElementById('bullpenList');
+      list.innerHTML = '';
+
+      def.pitchers.forEach(function(p, idx) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'bp-choice';
+        var aces = p.ace.map(function(a) { return '★' + a; }).join(' ');
+        btn.innerHTML = '<div><b>' + p.role + ' ' + p.name + '</b><br><small style="color:#fbbf24;">' + aces + '</small></div>' +
+          '<span>' + (idx === curIdx ? '目前場上' : '體力 ' + Math.round(p.stamina) + '%') + '</span>';
+        btn.onclick = function() {
+          if (idx === curIdx) return;
+          playSfx('click');
+          if (G.top) G.homePitcherIdx = idx;
+          else G.awayPitcherIdx = idx;
+          G.pitchoutUsed = 0;
+          G.lastThrownPitch = null;
+          G.lastThrownSpd = null;
+          document.getElementById('bullpenModal').classList.add('hidden');
+          setLog('🔄 牛棚換投！' + def.name + ' 換上 ' + p.name + ' 登板投球！');
+          beginPlateAppearance();
+        };
+        list.appendChild(btn);
+      });
+      document.getElementById('bullpenModal').classList.remove('hidden');
+    });
+
+    bindTap(document.getElementById('btnCloseBullpen'), function() {
+      playSfx('click');
+      document.getElementById('bullpenModal').classList.add('hidden');
+    });
+
+    // Pitcher controls
+    bindTap(document.getElementById('btnDefRally'), function() {
+      if (G.pitchLocked || G.busy) return;
+      playSfx('click');
+      G.defRallyActive = !G.defRallyActive;
+      renderArena();
+    });
+
+    bindTap(document.getElementById('btnPick1'), function() { doPickoff(0); });
+    bindTap(document.getElementById('btnPick2'), function() { doPickoff(1); });
+    bindTap(document.getElementById('btnPitchout'), function() {
+      if (G.pitchoutUsed >= 2 || G.pitchLocked || G.busy) return;
+      playSfx('click');
+      G.pitchoutUsed++;
+      G.selPitch = '四縫線直球';
+      G.selPitchCell = { r: 0, c: 4 };
+      setLog('防盜吊球戰術啟動！捕手起身接捕外角高吊球！');
+      renderArena();
+    });
+
+    document.querySelectorAll('#shiftGrid2x2 .opt-btn').forEach(function(b) {
+      bindTap(b, function() {
+        if (G.pitchLocked || G.busy) return;
+        playSfx('click');
+        document.querySelectorAll('#shiftGrid2x2 .opt-btn').forEach(function(x) { x.classList.remove('selected'); });
+        b.classList.add('selected');
+        G.selShift = b.dataset.shift;
+      });
+    });
+
+    bindTap(document.getElementById('btnLockPitch'), function() {
+      if (G.pitchLocked || G.busy) return;
+      playSfx('click');
+      G.pitchLocked = true;
+      if (G.mode === 'pvp' && !G.batLocked) {
+        G.pvpTurnStage = 'handoff_bat';
+        setLog('🔒 ' + getDefController() + ' 已鎖定配球並保密隱藏！請交棒給 ' + getOffController() + ' 打擊方確認接手。');
+        renderArena();
+        return;
+      }
+      renderArena();
+      resolvePlay();
+    });
+
+    // 1P vs 2P Handoff Confirm Button
+    bindTap(document.getElementById('btnHandoffToBatter'), function() {
+      playSfx('click');
+      G.pvpTurnStage = 'bat';
+      setLog('👋 ' + getOffController() + ' 已接手！請選擇揮棒策略、猜測球路與瞄準揮棒點。');
+      renderArena();
+    });
+
+    // Batter controls
+    bindTap(document.getElementById('btnOffRally'), function() {
+      if (G.batLocked || G.busy) return;
+      playSfx('click');
+      G.offRallyActive = !G.offRallyActive;
+      renderArena();
+    });
+
+    bindTap(document.getElementById('btnSteal2'), function() { doSteal('second'); });
+    bindTap(document.getElementById('btnSteal3'), function() { doSteal('third'); });
+    bindTap(document.getElementById('btnStealDouble'), function() { doSteal('double'); });
+
+    document.querySelectorAll('#swingGrid2x2 .opt-btn').forEach(function(b) {
+      bindTap(b, function() {
+        if (G.batLocked || G.busy) return;
+        playSfx('click');
+        document.querySelectorAll('#swingGrid2x2 .opt-btn').forEach(function(x) { x.classList.remove('bat-sel'); });
+        b.classList.add('bat-sel');
+        G.selSwing = b.dataset.swing;
+      });
+    });
+
+    document.querySelectorAll('#guessGrid1x3 .opt-btn').forEach(function(b) {
+      bindTap(b, function() {
+        if (G.batLocked || G.busy) return;
+        playSfx('click');
+        document.querySelectorAll('#guessGrid1x3 .opt-btn').forEach(function(x) { x.classList.remove('bat-sel'); });
+        b.classList.add('bat-sel');
+        G.selGuess = b.dataset.guess;
+      });
+    });
+
+    bindTap(document.getElementById('btnLockBat'), function() {
+      if (G.batLocked || G.busy) return;
+      playSfx('click');
+      G.batLocked = true;
+      renderArena();
+      resolvePlay();
+    });
+
+    // End game modal buttons
+    bindTap(document.getElementById('btnRematch'), window.startMatch);
+    bindTap(document.getElementById('btnEndToLobby'), window.returnLobby);
+
+    window.addEventListener('resize', function() {
+      if (!document.getElementById('gameScreen').classList.contains('hidden')) {
+        drawStadium();
+      }
+    });
+  }
+
+  function doPickoff(baseIdx) {
+    if (G.pitchLocked || G.busy) return;
+    var runner = G.bases[baseIdx];
+    if (!runner) return;
+    playSfx('pitch');
+    var p = getPitcher();
+    p.stamina = Math.max(0, p.stamina - 1.5);
+    if (Math.random() < 0.22) {
+      G.bases[baseIdx] = null;
+      G.outs++;
+      setLog('⚡ 牽制出局！' + runner.name + ' 離壘過遠遭觸殺出局！');
+      if (checkHalfEnd()) return;
+    } else {
+      setLog('⚡ ' + p.name + ' 回身牽制' + (baseIdx === 0 ? '一壘' : '二壘') + '，' + runner.name + ' 安全撲回。');
+    }
+    renderArena();
+    drawStadium();
+  }
+
+  function doSteal(type) {
+    if (G.batLocked || G.busy) return;
+    playSfx('click');
+    if (type === 'second' && G.bases[0] && !G.bases[1]) {
+      var r1 = G.bases[0];
+      var prob1 = r1.spd === 'S' ? 0.80 : (r1.spd === 'A' ? 0.65 : 0.45);
+      if (Math.random() < prob1) {
+        G.bases[0] = null; G.bases[1] = r1;
+        setLog('🏃 盜壘成功！' + r1.name + ' 成功盜上二壘！');
+      } else {
+        G.bases[0] = null; G.outs++;
+        setLog('🚫 盜壘阻殺！' + r1.name + ' 在二壘前遭觸殺出局！');
+        if (checkHalfEnd()) return;
+      }
+    } else if (type === 'third' && G.bases[1] && !G.bases[2]) {
+      var r2 = G.bases[1];
+      var prob2 = r2.spd === 'S' ? 0.72 : 0.52;
+      if (Math.random() < prob2) {
+        G.bases[1] = null; G.bases[2] = r2;
+        setLog('🏃 盜三壘成功！' + r2.name + ' 驚險滑進三壘！');
+      } else {
+        G.bases[1] = null; G.outs++;
+        setLog('🚫 盜三壘失敗！' + r2.name + ' 遭捕手長傳刺殺！');
+        if (checkHalfEnd()) return;
+      }
+    } else if (type === 'double' && G.bases[0] && G.bases[1] && !G.bases[2]) {
+      var lead = G.bases[1], trail = G.bases[0];
+      if (Math.random() < 0.65) {
+        G.bases[2] = lead; G.bases[1] = trail; G.bases[0] = null;
+        setLog('⚡ 雙盜壘大成功！跑者推進至二、三壘！');
+      } else {
+        G.bases[1] = null; G.outs++;
+        setLog('🚫 雙盜壘遭識破，前導跑者 ' + lead.name + ' 在三壘前出局！');
+        if (checkHalfEnd()) return;
+      }
+    }
+    renderArena();
+    drawStadium();
+  }
+
+  /* ==================== BOOTSTRAP ==================== */
+  loadSave();
+  G.league = SaveData.league || 'cpbl';
+  G.mode = SaveData.mode || 'cpu';
+  G.diff = SaveData.diff || 'normal';
+  G.maxInnings = SaveData.maxInnings || 3;
+  G.sound = SaveData.sound !== false;
+  G.userSide = SaveData.userSide || 'away';
+  G.awayIdx = SaveData.awayIdx || 0;
+  G.homeIdx = SaveData.homeIdx || 1;
+
+  function applySavedUiState() {
+    updateCareerBar();
+    var txt = '🔊 音效：' + (G.sound ? '開' : '關');
+    document.getElementById('lobbySoundBtn').textContent = txt;
+    document.getElementById('gameSoundBtn').textContent = txt;
+
+    document.querySelectorAll('#modeGroup .pill-btn').forEach(function(b) {
+      b.classList.toggle('active', b.dataset.mode === G.mode);
+    });
+    document.querySelectorAll('#inningGroup .pill-btn').forEach(function(b) {
+      b.classList.toggle('active', parseInt(b.dataset.inn, 10) === G.maxInnings);
+    });
+    document.querySelectorAll('.diff-btn').forEach(function(b) {
+      b.classList.toggle('active', b.dataset.diff === G.diff);
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function() {
+      applySavedUiState();
+      initAllBindings();
+    });
+  } else {
+    applySavedUiState();
+    initAllBindings();
+  }
+})();
+</script>
+
+<script>
+/* PWA offline support: cache the local game files for offline play. */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("./service-worker.js")
+      .catch(function (error) {
+        console.warn("Service Worker registration failed:", error);
+      });
+  });
+}
+</script>
+
+</body>
+</html>
