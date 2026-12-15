@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="theme-color" content="#050912">
+<meta name="application-name" content="棒球策略對決">
 <title>CPBL 2026 & WBC 2026 策略投打對決・雙聯盟旗艦版</title>
 <style>
   :root {
@@ -1214,10 +1216,6 @@
   }
 </style>
 
-<meta name="theme-color" content="#050912">
-<meta name="application-name" content="棒球策略對決">
-<link rel="manifest" href="./manifest.json">
-<link rel="apple-touch-icon" href="./icons/icon-180.png">
 <script>
 window.enterLeague = function(lg) {
   try {
@@ -1749,10 +1747,12 @@ window.enterLeague = function(lg) {
 
   /* ==================== CPBL 球隊應援曲自動播放系統 ==================== */
   var CPBL_CHEER_MAP = {
-    brothers: { label: '中信兄弟', src: './music/Brothers.mp3' },
-    monkeys:  { label: '樂天桃猿', src: './music/Rakuten.mp3' },
-    lions:    { label: '統一獅',   src: './music/Lions.mp3' },
-    hawks:    { label: '台鋼雄鷹', src: './music/' + encodeURIComponent('氣蓋山河.mp3') }
+    brothers:  { label: '中信兄弟', src: './music/Brothers.mp3' },
+    monkeys:   { label: '樂天桃猿', src: './music/Rakuten.mp3' },
+    lions:     { label: '統一獅',   src: './music/Lions.mp3' },
+    hawks:     { label: '台鋼雄鷹', src: './music/' + encodeURIComponent('氣蓋山河.mp3') },
+    guardians: { label: '富邦悍將', src: './music/Guardians.mp3' },
+    dragons:   { label: '味全龍',   src: './music/Dragons.mp3' }
   };
 
   var CheerSys = {
@@ -3107,7 +3107,6 @@ window.enterLeague = function(lg) {
 
     var chanceDebuff = isOffChanceActive();
     var errChance = pitcher.stamina <= 10 ? 0.65 : (pitcher.stamina < 40 ? 0.35 : 0.05);
-    // 嗆司應援：降低投手控球 15%（提高失投偏移機率 +0.15）
     if (chanceDebuff) errChance += 0.15;
     if (Math.random() >= errChance) return cell;
 
@@ -3209,7 +3208,6 @@ window.enterLeague = function(lg) {
       var guessedCat = (G.selGuess === meta.cat);
       var dist = Math.abs(finalLand.r - G.selBatCell.r) + Math.abs(finalLand.c - G.selBatCell.c);
 
-      // 三振應援 debuff：降低打者打擊與力量指數 15%
       var effPwr = b.pwr * (kCheerDebuff ? 0.85 : 1.0);
       var effCon = b.con * (kCheerDebuff ? 0.85 : 1.0);
 
@@ -4225,20 +4223,6 @@ window.enterLeague = function(lg) {
     initAllBindings();
   }
 })();
-</script>
-
-<script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", function () {
-    navigator.serviceWorker.register("./service-worker.js")
-      .then(function (reg) {
-        if (reg && typeof reg.update === "function") reg.update();
-      })
-      .catch(function (error) {
-        console.warn("Service Worker registration failed:", error);
-      });
-  });
-}
 </script>
 </body>
 </html>
