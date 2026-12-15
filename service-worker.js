@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "baseball-strategy-offline-v3";
+const CACHE_NAME = "baseball-strategy-offline-v4";
 
 const APP_SHELL = [
   "./",
