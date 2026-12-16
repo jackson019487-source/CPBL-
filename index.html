@@ -1,16 +1,13 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="theme-color" content="#050912">
 <meta name="application-name" content="CPBL 2026">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="CPBL 2026">
-<link rel="manifest" href="./manifest.json?v=4">
-<link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png?v=5">
-<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=5">
-<link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png?v=5">
-<title>策略投打對決</title>
+<title>CPBL 2026 & WBC 2026 策略投打對決・雙聯盟旗艦版</title>
 <style>
   :root {
     --bg: #050912;
@@ -1243,7 +1240,7 @@ window.enterLeague = function(lg) {
   <div class="portal-frame">
     <div class="portal-badge">2026 BASEBALL STRATEGY SIMULATION</div>
     <h1 class="portal-title">⚾ 策略投打對決・雙聯盟旗艦版</h1>
-    <p class="portal-sub">手機・平板全尺寸離線可玩｜請先選擇欲遊玩的棒球聯盟（內建本機合成音效與戰績自動存檔）</p>
+    <p class="portal-sub">手機・平板全尺寸離線可玩｜請先選擇欲遊玩的棒球聯盟（內建六隊即時應援旋律與本機戰績自動存檔）</p>
     <div class="portal-stats-bar" id="careerStatsBar">
       <span>🏆 總勝場：<strong id="statWins">0</strong></span>
       <span>・</span>
@@ -1262,7 +1259,7 @@ window.enterLeague = function(lg) {
               <span class="lc-pill">CPBL 中華職棒</span>
             </div>
             <h2 class="lc-title">CPBL 中華職棒 2026</h2>
-            <p class="lc-desc">收錄中職六隊最新 1～9 棒先發打線、30 位五大牛棚定位投手、專屬 ★ 招牌球種（含徐若熙 ★叉指變速球）與六隊啦啦隊應援技。</p>
+            <p class="lc-desc">收錄中職六隊最新 1～9 棒先發打線、30 位五大牛棚定位投手、專屬 ★ 招牌球種（含徐若熙 ★叉指變速球）與六隊啦啦隊應援曲及技能。</p>
           </div>
           <div class="lc-foot-group">
             <div class="lc-teams-bar">
@@ -1494,15 +1491,15 @@ window.enterLeague = function(lg) {
           <button type="button" class="util-btn" id="btnToggleFlip">🔄 切換方向</button>
           <button type="button" class="util-btn" id="btnReturnLobby">🏟️ 重選隊伍</button>
         </div>
-        <div class="cheer-ctrl-bar" id="cpblCheerControlBar" style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;background:#080e1c;border:1px solid var(--border);border-radius:8px;padding:5px 8px;font-size:11px;">
-          <span id="cheerTrackStatus" style="color:#fde047;font-weight:800;white-space:nowrap;">🎶 應援曲：待機中</span>
-          <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
-            <button type="button" class="util-btn" id="btnCheerToggle" style="padding:3px 7px;">🎵 應援曲：開</button>
-            <button type="button" class="util-btn" id="btnCheerPauseResume" style="padding:3px 7px;">⏸ 暫停</button>
-            <button type="button" class="util-btn" id="btnCheerStop" style="padding:3px 7px;">⏹ 停止</button>
-            <label style="display:inline-flex;align-items:center;gap:3px;color:#cbd5e1;font-size:10.5px;">
+        <div class="cheer-ctrl-bar" id="cpblCheerControlBar" style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:nowrap;overflow-x:auto;background:#080e1c;border:1px solid var(--border);border-radius:8px;padding:5px 8px;font-size:11px;">
+          <span id="cheerTrackStatus" style="color:#fde047;font-weight:800;white-space:nowrap;flex-shrink:0;">🎶 應援曲：待機中</span>
+          <div style="display:flex;align-items:center;gap:4px;flex-wrap:nowrap;flex-shrink:0;">
+            <button type="button" class="util-btn" id="btnCheerToggle" style="padding:3px 6px;white-space:nowrap;">🎵 開</button>
+            <button type="button" class="util-btn" id="btnCheerPauseResume" style="padding:3px 6px;white-space:nowrap;">⏸ 暫停</button>
+            <button type="button" class="util-btn" id="btnCheerStop" style="padding:3px 6px;white-space:nowrap;">⏹ 停止</button>
+            <label style="display:inline-flex;align-items:center;gap:3px;color:#cbd5e1;font-size:10.5px;white-space:nowrap;">
               🔉
-              <input type="range" id="cheerVolumeRange" min="0" max="100" value="45" style="width:58px;height:14px;cursor:pointer;" />
+              <input type="range" id="cheerVolumeRange" min="0" max="100" value="45" style="width:48px;height:14px;cursor:pointer;" />
             </label>
           </div>
         </div>
@@ -1748,14 +1745,14 @@ window.enterLeague = function(lg) {
     if (h) h.textContent = SaveData.highScore;
   }
 
-  /* ==================== CPBL 球隊應援曲自動播放系統 ==================== */
+  /* ==================== CPBL 球隊應援曲自動播放系統（支援 MP3 與線上即時合成應援旋律） ==================== */
   var CPBL_CHEER_MAP = {
-    brothers:  { label: '中信兄弟', src: './music/Brothers.mp3' },
-    monkeys:   { label: '樂天桃猿', src: './music/Rakuten.mp3' },
-    lions:     { label: '統一獅',   src: './music/Lions.mp3' },
-    hawks:     { label: '台鋼雄鷹', src: './music/' + encodeURIComponent('氣蓋山河.mp3') },
-    guardians: { label: '富邦悍將', src: './music/Guardians.mp3' },
-    dragons:   { label: '味全龍',   src: './music/Dragons.mp3' }
+    brothers:  { label: '中信兄弟', src: './music/Brothers.mp3',  notes: [523.25, 659.25, 783.99, 1046.5, 783.99, 659.25] },
+    monkeys:   { label: '樂天桃猿', src: './music/Rakuten.mp3',   notes: [587.33, 739.99, 880.00, 1174.66, 880.00, 739.99] },
+    lions:     { label: '統一獅',   src: './music/Lions.mp3',     notes: [659.25, 783.99, 987.77, 1318.51, 987.77, 783.99] },
+    hawks:     { label: '台鋼雄鷹', src: './music/' + encodeURIComponent('氣蓋山河.mp3'), notes: [493.88, 659.25, 739.99, 987.77, 739.99, 659.25] },
+    guardians: { label: '富邦悍將', src: './music/Guardians.mp3', notes: [523.25, 698.46, 880.00, 1046.5, 880.00, 698.46] },
+    dragons:   { label: '味全龍',   src: './music/Dragons.mp3',   notes: [587.33, 698.46, 880.00, 1174.66, 880.00, 698.46] }
   };
 
   var CheerSys = {
@@ -1763,9 +1760,55 @@ window.enterLeague = function(lg) {
     volume: 0.45,
     pausedByUser: false,
     pendingPlay: false,
+    synthFallback: false,
+    synthTimer: null,
+    synthStep: 0,
     activeOffenseId: null,
     audio: null
   };
+
+  function stopSynthLoop() {
+    if (CheerSys.synthTimer) {
+      clearInterval(CheerSys.synthTimer);
+      CheerSys.synthTimer = null;
+    }
+  }
+
+  function startSynthLoop(teamId) {
+    stopSynthLoop();
+    var entry = CPBL_CHEER_MAP[teamId];
+    if (!entry || !CheerSys.enabled || CheerSys.pausedByUser || G.league !== 'cpbl' || G.gameOver) return;
+    CheerSys.synthFallback = true;
+    CheerSys.pendingPlay = false;
+    CheerSys.synthStep = 0;
+    updateCheerUi();
+
+    CheerSys.synthTimer = setInterval(function() {
+      if (!CheerSys.enabled || CheerSys.pausedByUser || G.league !== 'cpbl' || G.gameOver || CheerSys.volume <= 0.01) {
+        return;
+      }
+      try {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!audioCtx) audioCtx = new AC();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        var freq = entry.notes[CheerSys.synthStep % entry.notes.length];
+        CheerSys.synthStep++;
+        var now = audioCtx.currentTime;
+        var osc = audioCtx.createOscillator();
+        var gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now);
+        var vol = Math.max(0.01, CheerSys.volume * 0.12);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.25);
+      } catch (e) {}
+    }, 320);
+  }
 
   function ensureCheerAudio() {
     if (!CheerSys.audio) {
@@ -1774,6 +1817,17 @@ window.enterLeague = function(lg) {
         CheerSys.audio.loop = true;
         CheerSys.audio.preload = 'auto';
         CheerSys.audio.volume = CheerSys.volume;
+        CheerSys.audio.addEventListener('playing', function() {
+          stopSynthLoop();
+          CheerSys.pendingPlay = false;
+          CheerSys.synthFallback = false;
+          updateCheerUi();
+        });
+        CheerSys.audio.addEventListener('error', function() {
+          if (CheerSys.activeOffenseId && CheerSys.enabled && !CheerSys.pausedByUser) {
+            startSynthLoop(CheerSys.activeOffenseId);
+          }
+        });
       } catch (e) {
         CheerSys.audio = null;
       }
@@ -1789,14 +1843,13 @@ window.enterLeague = function(lg) {
       var volEl = document.getElementById('cheerVolumeRange');
 
       if (togEl) {
-        togEl.textContent = CheerSys.enabled ? '🎵 應援曲：開' : '🔇 應援曲：關';
+        togEl.textContent = CheerSys.enabled ? '🎵 開' : '🔇 關';
       }
       if (volEl && parseInt(volEl.value, 10) !== Math.round(CheerSys.volume * 100)) {
         volEl.value = String(Math.round(CheerSys.volume * 100));
       }
       if (prEl) {
-        var isPaused = !!(CheerSys.audio && CheerSys.audio.paused && CheerSys.activeOffenseId && !CheerSys.pausedByUser);
-        prEl.textContent = CheerSys.pausedByUser ? '▶ 繼續' : (isPaused ? '▶ 繼續' : '⏸ 暫停');
+        prEl.textContent = CheerSys.pausedByUser ? '▶ 繼續' : '⏸ 暫停';
       }
       if (!stEl) return;
 
@@ -1809,15 +1862,17 @@ window.enterLeague = function(lg) {
         return;
       }
       if (!CheerSys.activeOffenseId) {
-        stEl.textContent = '🎶 應援曲：尚無曲目／已停止';
+        stEl.textContent = '🎶 應援曲：待機中';
         return;
       }
       var info = CPBL_CHEER_MAP[CheerSys.activeOffenseId];
       var lbl = info ? info.label : CheerSys.activeOffenseId;
       if (CheerSys.pausedByUser) {
         stEl.textContent = '⏸ 已暫停：' + lbl;
+      } else if (CheerSys.synthFallback) {
+        stEl.textContent = '🎶 旋律應援中：' + lbl;
       } else if (CheerSys.pendingPlay) {
-        stEl.textContent = '👆 點擊畫面播放：' + lbl;
+        stEl.textContent = '👆 點擊播放：' + lbl;
       } else {
         stEl.textContent = '🎵 播放中：' + lbl;
       }
@@ -1826,8 +1881,10 @@ window.enterLeague = function(lg) {
 
   function stopCheerSong(clearActiveId) {
     try {
+      stopSynthLoop();
       CheerSys.pendingPlay = false;
       CheerSys.pausedByUser = false;
+      CheerSys.synthFallback = false;
       if (clearActiveId) {
         CheerSys.activeOffenseId = null;
       }
@@ -1843,6 +1900,7 @@ window.enterLeague = function(lg) {
     try {
       CheerSys.pausedByUser = true;
       CheerSys.pendingPlay = false;
+      stopSynthLoop();
       if (CheerSys.audio && !CheerSys.audio.paused) {
         CheerSys.audio.pause();
       }
@@ -1862,13 +1920,20 @@ window.enterLeague = function(lg) {
         stopCheerSong(true);
         return;
       }
+      CheerSys.activeOffenseId = off.id;
+      if (CheerSys.synthFallback) {
+        startSynthLoop(off.id);
+        return;
+      }
       var aud = ensureCheerAudio();
-      if (!aud) return;
+      if (!aud) {
+        startSynthLoop(off.id);
+        return;
+      }
       var targetSrc = CPBL_CHEER_MAP[off.id].src;
       if (!aud.src || aud.src.indexOf(targetSrc.replace('./', '')) === -1) {
         aud.src = targetSrc;
       }
-      CheerSys.activeOffenseId = off.id;
       aud.volume = CheerSys.volume;
       var playPromise = aud.play();
       if (playPromise && typeof playPromise.then === 'function') {
@@ -1876,8 +1941,7 @@ window.enterLeague = function(lg) {
           CheerSys.pendingPlay = false;
           updateCheerUi();
         }).catch(function() {
-          CheerSys.pendingPlay = true;
-          updateCheerUi();
+          startSynthLoop(off.id);
         });
       } else {
         updateCheerUi();
@@ -1931,16 +1995,19 @@ window.enterLeague = function(lg) {
         return;
       }
 
-      if (CheerSys.activeOffenseId === newOffId && CheerSys.audio && !CheerSys.audio.paused && !forceWhenEnabled) {
+      if (CheerSys.activeOffenseId === newOffId && !forceWhenEnabled && ((CheerSys.audio && !CheerSys.audio.paused) || CheerSys.synthFallback)) {
         updateCheerUi();
         return;
       }
 
+      stopSynthLoop();
       CheerSys.activeOffenseId = newOffId;
       CheerSys.pausedByUser = false;
+      CheerSys.synthFallback = false;
+
       var aud = ensureCheerAudio();
       if (!aud) {
-        updateCheerUi();
+        startSynthLoop(newOffId);
         return;
       }
       aud.pause();
@@ -1952,10 +2019,10 @@ window.enterLeague = function(lg) {
       if (p && typeof p.then === 'function') {
         p.then(function() {
           CheerSys.pendingPlay = false;
+          CheerSys.synthFallback = false;
           updateCheerUi();
         }).catch(function() {
-          CheerSys.pendingPlay = true;
-          updateCheerUi();
+          startSynthLoop(newOffId);
         });
       } else {
         updateCheerUi();
@@ -2342,13 +2409,12 @@ window.enterLeague = function(lg) {
     pitchoutUsed: 0,
     zeroStamPrompted: false,
 
-    // 應援團氣勢能量 (0~100%) 與當局應援技能發動狀態（整局有效，滿局結束清零）
     awayMom: 0,
     homeMom: 0,
-    awayChanceActive: false, // 客隊嗆司應援：該局所有主隊投手控球-15%、球速-5Km
-    homeChanceActive: false, // 主隊嗆司應援：該局所有客隊投手控球-15%、球速-5Km
-    awayStrikeoutCheerActive: false, // 客隊三振應援：該局所有主隊打者打擊/力量-15%
-    homeStrikeoutCheerActive: false, // 主隊三振應援：該局所有客隊打者打擊/力量-15%
+    awayChanceActive: false,
+    homeChanceActive: false,
+    awayStrikeoutCheerActive: false,
+    homeStrikeoutCheerActive: false,
 
     selPitch: '四縫線直球',
     knuckleSpot: 5,
@@ -2431,7 +2497,6 @@ window.enterLeague = function(lg) {
     else G.homeMom = Math.max(0, Math.min(100, G.homeMom + delta));
   }
 
-  // 防守隊伍：好球（含界外球）+1%，出局或三振 +3%
   function gainDefEnergy(kind) {
     var defSide = getDefSide();
     if (kind === 'strike_or_foul') {
@@ -2441,7 +2506,6 @@ window.enterLeague = function(lg) {
     }
   }
 
-  // 攻擊隊伍：壞球 +1%，上壘或安打 +2%，得分或全壘打 +1%
   function gainOffEnergy(kind) {
     var offSide = getOffSide();
     if (kind === 'ball') {
@@ -2453,7 +2517,6 @@ window.enterLeague = function(lg) {
     }
   }
 
-  // 滿局（上下半局皆結束）後應援條清零、當局 Debuff 解除，重新累積
   function resetFullInningCheer() {
     G.awayMom = 0;
     G.homeMom = 0;
@@ -2693,6 +2756,7 @@ window.enterLeague = function(lg) {
 
     CheerSys.activeOffenseId = null;
     CheerSys.pausedByUser = false;
+    CheerSys.synthFallback = false;
 
     document.getElementById('lobbyScreen').classList.add('hidden');
     document.getElementById('endGameModal').classList.add('hidden');
@@ -4092,7 +4156,7 @@ window.enterLeague = function(lg) {
 
     bindTap(document.getElementById('btnCheerToggle'), toggleCheerEnabled);
     bindTap(document.getElementById('btnCheerPauseResume'), function() {
-      if (CheerSys.pausedByUser || (CheerSys.audio && CheerSys.audio.paused && CheerSys.activeOffenseId)) {
+      if (CheerSys.pausedByUser) {
         resumeCheerSong();
       } else {
         pauseCheerSong();
