@@ -18,7 +18,6 @@ const MP3_FILES = [
   'Dragons.mp3'
 ];
 
-// 統一轉成標準化完整 URL 字串，避免相對路徑與中文 encodeURIComponent 比對落差
 function getMp3Urls() {
   return MP3_FILES.map((name) => new URL('./music/' + encodeURIComponent(name), self.location).href);
 }
@@ -28,7 +27,6 @@ self.addEventListener('install', (event) => {
     caches.open(CACHE_NAME).then(async (cache) => {
       await cache.addAll(CORE_ASSETS);
 
-      // 改為逐首循序下載並存入完整 Blob/Response，避免並發過載導致手機端寫入失敗
       const mp3Urls = getMp3Urls();
       for (const fullUrl of mp3Urls) {
         try {
@@ -123,7 +121,6 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // 音檔請求：一律使用不含 Range header 的標準 URL 字串查詢快取
   if (url.pathname.toLowerCase().endsWith('.mp3')) {
     const normalizedUrl = url.origin + url.pathname;
     event.respondWith(
