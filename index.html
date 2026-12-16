@@ -598,6 +598,7 @@
     justify-content: space-between;
     align-items: center;
     gap: 4px;
+    flex-wrap: wrap;
   }
   .cheer-dancers {
     display: inline-flex;
@@ -1304,7 +1305,7 @@ window.enterLeague = function(lg) {
     <button type="button" class="btn-back" id="btnBackPortal">🏠 返回首頁切換聯盟</button>
     <div class="lobby-title-wrap">
       <h2 id="lobbyLeagueTitle">⚾ CPBL 2026 中華職棒投打對決</h2>
-      <p>先發單球扣1點/王牌扣2點・WBC變化幅度強化・蝴蝶球五號位必好球/他處1:1・現實左右投出手位置</p>
+      <p>先發單球扣1點/王牌扣2點・WBC變化幅度強化・蝴蝶球五號位必好球/他處1:1・難度分級CPU牛棚調度</p>
     </div>
     <button type="button" class="btn-back" id="lobbySoundBtn">🔊 音效：開</button>
   </div>
@@ -1424,10 +1425,10 @@ window.enterLeague = function(lg) {
         <div class="rally-top">
           <span style="color:#f87171;font-weight:800;" id="defCheerName">📣 啦啦隊應援團</span>
           <span class="cheer-dancers"><i class="cheer-dancer">💃</i><i class="cheer-dancer">📣</i><i class="cheer-dancer">💃</i></span>
-          <span class="rally-status-pill" id="defRallyStatus">滿局結束清零</span>
-          <span style="color:var(--gold);font-weight:800;" id="defMomentumText">氣勢 0%</span>
+          <span class="rally-status-pill" id="defRallyStatus">半局生效・結束回50%</span>
+          <span style="color:var(--gold);font-weight:800;" id="defMomentumText">能量 0%</span>
         </div>
-        <button type="button" class="rally-btn" id="btnDefRally">⚡ 發動三振應援(打者打擊/力量-15%) (0%/100%)</button>
+        <button type="button" class="rally-btn" id="btnDefRally">⚡ 主動發動三振應援(打者打擊/力量-15%) (0%/100%)</button>
       </div>
 
       <div class="tri-row">
@@ -1613,10 +1614,10 @@ window.enterLeague = function(lg) {
         <div class="rally-top">
           <span style="color:#f87171;font-weight:800;" id="offCheerName">📣 啦啦隊應援團</span>
           <span class="cheer-dancers"><i class="cheer-dancer">💃</i><i class="cheer-dancer">🎺</i><i class="cheer-dancer">💃</i></span>
-          <span class="rally-status-pill" id="offRallyStatus">滿局結束清零</span>
-          <span style="color:var(--gold);font-weight:800;" id="offMomentumText">氣勢 0%</span>
+          <span class="rally-status-pill" id="offRallyStatus">半局生效・結束回50%</span>
+          <span style="color:var(--gold);font-weight:800;" id="offMomentumText">能量 0%</span>
         </div>
-        <button type="button" class="rally-btn" id="btnOffRally">🔥 發動嗆司應援(投手控球-15%/球速-5Km) (0%/100%)</button>
+        <button type="button" class="rally-btn" id="btnOffRally">🔥 主動發動嗆司應援(投手控球-15%/球速-5Km) (0%/100%)</button>
       </div>
 
       <div class="tri-row">
@@ -2409,8 +2410,14 @@ window.enterLeague = function(lg) {
     pitchoutUsed: 0,
     zeroStamPrompted: false,
 
+    // 新版應援團能量與半局技能系統：
+    // 1) 初始能量 0%，達 100% 可主動發動技能
+    // 2) 技能僅對「當半局」生效；該半局結束時技能解除，且發動技能隊伍的能量回到 50%
+    // 3) 使用完第一次技能後，該隊之後所有獲得能量的方式數值一律 x2
     awayMom: 0,
     homeMom: 0,
+    awayCheerUsedOnce: false,
+    homeCheerUsedOnce: false,
     awayChanceActive: false,
     homeChanceActive: false,
     awayStrikeoutCheerActive: false,
@@ -2487,16 +2494,22 @@ window.enterLeague = function(lg) {
     if (p) p.stamina = Math.max(0, Math.min(100, p.stamina));
   }
 
-  /* ==================== 應援團氣勢能量與技能輔助 ==================== */
+  /* ==================== 新版應援團能量與半局技能系統 ==================== */
   function getSideMom(side) {
     return side === 'away' ? G.awayMom : G.homeMom;
   }
-  function addSideMom(side, delta) {
-    if (!delta) return;
-    if (side === 'away') G.awayMom = Math.max(0, Math.min(100, G.awayMom + delta));
-    else G.homeMom = Math.max(0, Math.min(100, G.homeMom + delta));
+  function isSideCheerUsedOnce(side) {
+    return side === 'away' ? G.awayCheerUsedOnce : G.homeCheerUsedOnce;
+  }
+  function addSideMom(side, baseDelta) {
+    if (!baseDelta) return;
+    var mult = isSideCheerUsedOnce(side) ? 2 : 1;
+    var finalDelta = baseDelta * mult;
+    if (side === 'away') G.awayMom = Math.max(0, Math.min(100, G.awayMom + finalDelta));
+    else G.homeMom = Math.max(0, Math.min(100, G.homeMom + finalDelta));
   }
 
+  // 防守隊伍：好球（含界外球）+1%（首次技能後+2%），出局或三振 +3%（首次技能後+6%）
   function gainDefEnergy(kind) {
     var defSide = getDefSide();
     if (kind === 'strike_or_foul') {
@@ -2506,6 +2519,7 @@ window.enterLeague = function(lg) {
     }
   }
 
+  // 攻擊隊伍：壞球 +1%（首次技能後+2%），上壘或安打 +2%（首次技能後+4%），得分或全壘打 +1%（首次技能後+2%）
   function gainOffEnergy(kind) {
     var offSide = getOffSide();
     if (kind === 'ball') {
@@ -2517,9 +2531,26 @@ window.enterLeague = function(lg) {
     }
   }
 
-  function resetFullInningCheer() {
+  // 整場開局初始化應援能量為 0%
+  function initMatchCheerState() {
     G.awayMom = 0;
     G.homeMom = 0;
+    G.awayCheerUsedOnce = false;
+    G.homeCheerUsedOnce = false;
+    G.awayChanceActive = false;
+    G.homeChanceActive = false;
+    G.awayStrikeoutCheerActive = false;
+    G.homeStrikeoutCheerActive = false;
+  }
+
+  // 當半局結束時：解除當半局生效的技能，且發動技能的隊伍應援能量回到 50%
+  function settleHalfInningCheer() {
+    if (G.awayChanceActive || G.awayStrikeoutCheerActive) {
+      G.awayMom = 50;
+    }
+    if (G.homeChanceActive || G.homeStrikeoutCheerActive) {
+      G.homeMom = 50;
+    }
     G.awayChanceActive = false;
     G.homeChanceActive = false;
     G.awayStrikeoutCheerActive = false;
@@ -2537,10 +2568,16 @@ window.enterLeague = function(lg) {
     if (G.pitchLocked || G.batLocked || G.busy || G.gameOver) return;
     var offSide = getOffSide();
     if (getSideMom(offSide) < 100) return;
-    if (offSide === 'away') G.awayChanceActive = true;
-    else G.homeChanceActive = true;
+    var firstTime = !isSideCheerUsedOnce(offSide);
+    if (offSide === 'away') {
+      G.awayChanceActive = true;
+      G.awayCheerUsedOnce = true;
+    } else {
+      G.homeChanceActive = true;
+      G.homeCheerUsedOnce = true;
+    }
     playSfx('click');
-    setLog('🔥 嗆司應援發動！' + getOffTeam().name + ' 氣勢滿百，本局對手投手控球 -15%、球速 -5Km！');
+    setLog('🔥 嗆司應援主動發動！' + getOffTeam().name + ' 當半局對手投手控球 -15%、球速 -5Km！（半局結束回50%' + (firstTime ? '，此後能量獲得×2' : '') + '）');
     renderArena();
   }
 
@@ -2548,10 +2585,16 @@ window.enterLeague = function(lg) {
     if (G.pitchLocked || G.batLocked || G.busy || G.gameOver) return;
     var defSide = getDefSide();
     if (getSideMom(defSide) < 100) return;
-    if (defSide === 'away') G.awayStrikeoutCheerActive = true;
-    else G.homeStrikeoutCheerActive = true;
+    var firstTime = !isSideCheerUsedOnce(defSide);
+    if (defSide === 'away') {
+      G.awayStrikeoutCheerActive = true;
+      G.awayCheerUsedOnce = true;
+    } else {
+      G.homeStrikeoutCheerActive = true;
+      G.homeCheerUsedOnce = true;
+    }
     playSfx('click');
-    setLog('⚡ 三振應援發動！' + getDefTeam().name + ' 氣勢滿百，本局對手打者打擊與力量指數 -15%！');
+    setLog('⚡ 三振應援主動發動！' + getDefTeam().name + ' 當半局對手打者打擊/力量 -15%！（半局結束回50%' + (firstTime ? '，此後能量獲得×2' : '') + '）');
     renderArena();
   }
 
@@ -2746,7 +2789,7 @@ window.enterLeague = function(lg) {
     G.homeRetiredPitchers = [];
     G.pitchoutUsed = 0;
     G.zeroStamPrompted = false;
-    resetFullInningCheer();
+    initMatchCheerState();
     G.camMode = 'catcher';
     G.busy = false;
     G.gameOver = false;
@@ -2767,6 +2810,125 @@ window.enterLeague = function(lg) {
     beginPlateAppearance();
   };
 
+  /* ==================== 難度分級 CPU 換投評估機制 ==================== */
+  function evaluateAndExecuteCpuPitcherChange() {
+    var def = getDefTeam();
+    var curIdx = G.top ? G.homePitcherIdx : G.awayPitcherIdx;
+    var retired = G.top ? G.homeRetiredPitchers : G.awayRetiredPitchers;
+    var curP = def.pitchers[curIdx];
+    if (!curP) return false;
+
+    // 整理尚可登板的牛棚投手清單（退場後不得再登板）
+    var available = [];
+    for (var i = 0; i < def.pitchers.length; i++) {
+      if (i !== curIdx && retired.indexOf(i) === -1) {
+        available.push({ idx: i, pitcher: def.pitchers[i] });
+      }
+    }
+    if (available.length === 0) return false;
+
+    var runnersOn = G.bases.filter(Boolean).length;
+    var cpuRuns = G.top ? G.homeRuns : G.awayRuns;
+    var oppRuns = G.top ? G.awayRuns : G.homeRuns;
+    var lead = cpuRuns - oppRuns;
+    var isFinalInning = (G.inning >= G.maxInnings);
+
+    var shouldSwap = false;
+    var preferCloser = false;
+    var reasonText = '';
+
+    if (G.diff === 'easy') {
+      // 【新秀難度】：體力完全耗盡（<= 0%）才換投，且依序派人上場
+      if (curP.stamina <= 0) {
+        shouldSwap = true;
+        reasonText = '體力耗盡';
+      }
+    } else if (G.diff === 'normal') {
+      // 【職棒難度】：
+      // 1) 體力 <= 0% 必換；體力 < 15% 必換
+      // 2) 體力 < 25% 且壘上有跑者時有 65% 機率提前危機換投
+      // 3) 末局領先 1～3 分且目前非終結者(CP)時，派出 CP 關門
+      if (curP.stamina <= 0) {
+        shouldSwap = true;
+        reasonText = '體力耗盡';
+      } else if (curP.stamina < 15) {
+        shouldSwap = true;
+        reasonText = '體力偏低進入牛棚調度';
+      } else if (curP.stamina < 25 && runnersOn > 0 && Math.random() < 0.65) {
+        shouldSwap = true;
+        reasonText = '壘上有人危機調度';
+      } else if (isFinalInning && lead >= 1 && lead <= 3 && curP.role !== 'CP') {
+        var hasCpNormal = available.some(function(a) { return a.pitcher.role === 'CP'; });
+        if (hasCpNormal) {
+          shouldSwap = true;
+          preferCloser = true;
+          reasonText = '末局領先啟動終結者關門';
+        }
+      }
+    } else {
+      // 【傳奇難度】：最積極精準的職業級牛棚調度
+      // 1) 末局領先 0～4 分（含平手高張力局面）且非 CP 時，優先派出 CP 終結者關門
+      // 2) 體力 < 35% 且壘上有跑者立即換投避免失血
+      // 3) 體力 < 28% 主動輪替維持球威與控球上限
+      if (isFinalInning && lead >= 0 && lead <= 4 && curP.role !== 'CP') {
+        var hasCpHard = available.some(function(a) { return a.pitcher.role === 'CP'; });
+        if (hasCpHard) {
+          shouldSwap = true;
+          preferCloser = true;
+          reasonText = '末局高張力派出終結者關門';
+        }
+      }
+      if (!shouldSwap) {
+        if (curP.stamina <= 0) {
+          shouldSwap = true;
+          reasonText = '體力耗盡';
+        } else if (curP.stamina < 35 && runnersOn > 0) {
+          shouldSwap = true;
+          reasonText = '得點圈危機果斷換投';
+        } else if (curP.stamina < 28) {
+          shouldSwap = true;
+          reasonText = '體力下滑主動牛棚輪替';
+        }
+      }
+    }
+
+    if (!shouldSwap) return false;
+
+    var chosen = null;
+    if (preferCloser) {
+      for (var c = 0; c < available.length; c++) {
+        if (available[c].pitcher.role === 'CP') {
+          chosen = available[c];
+          break;
+        }
+      }
+    }
+
+    if (!chosen) {
+      if (G.diff === 'hard') {
+        // 傳奇難度中段局數優先挑體力最充沛的 RP（保留 CP 到末局）
+        var rps = available.filter(function(a) { return a.pitcher.role !== 'CP'; });
+        var pool = rps.length > 0 ? rps : available;
+        pool.sort(function(a, b) { return b.pitcher.stamina - a.pitcher.stamina; });
+        chosen = pool[0];
+      } else {
+        // 新秀／職棒依名單順序挑選下一位可用投手
+        chosen = available[0];
+      }
+    }
+
+    if (!chosen) return false;
+
+    if (retired.indexOf(curIdx) === -1) retired.push(curIdx);
+    if (G.top) G.homePitcherIdx = chosen.idx;
+    else G.awayPitcherIdx = chosen.idx;
+    G.pitchoutUsed = 0;
+    G.lastThrownPitch = null;
+    G.lastThrownSpd = null;
+    setLog('🔄 [' + (G.diff === 'easy' ? '新秀' : (G.diff === 'hard' ? '傳奇' : '職棒')) + 'CPU] ' + def.name + ' 因' + reasonText + '，換上 ' + chosen.pitcher.role + ' ' + chosen.pitcher.name + ' 登板！');
+    return true;
+  }
+
   function beginPlateAppearance() {
     G.camMode = 'catcher';
     G.pitchLocked = false;
@@ -2774,16 +2936,16 @@ window.enterLeague = function(lg) {
     G.busy = false;
     G.pvpTurnStage = 'pitch';
 
+    if (isDefCpu()) {
+      evaluateAndExecuteCpuPitcherChange();
+    }
+
     var p = getPitcher();
     if (p.pitches.indexOf(G.selPitch) === -1) {
       G.selPitch = p.pitches[0];
     }
 
     if (isDefCpu()) {
-      if (p.stamina <= 0) {
-        forceCpuSwapPitcher();
-        p = getPitcher();
-      }
       cpuSelectPitch();
     } else {
       if (p.stamina <= 0) {
@@ -2806,29 +2968,6 @@ window.enterLeague = function(lg) {
     renderArena();
     drawStadium();
     syncOffenseCheerByTurn(false);
-  }
-
-  function forceCpuSwapPitcher() {
-    var def = getDefTeam();
-    var curIdx = G.top ? G.homePitcherIdx : G.awayPitcherIdx;
-    var retired = G.top ? G.homeRetiredPitchers : G.awayRetiredPitchers;
-    if (retired.indexOf(curIdx) === -1) retired.push(curIdx);
-
-    var nextIdx = -1;
-    for (var i = 0; i < def.pitchers.length; i++) {
-      if (retired.indexOf(i) === -1 && i !== curIdx) {
-        nextIdx = i;
-        break;
-      }
-    }
-    if (nextIdx !== -1) {
-      if (G.top) G.homePitcherIdx = nextIdx;
-      else G.awayPitcherIdx = nextIdx;
-      G.pitchoutUsed = 0;
-      G.lastThrownPitch = null;
-      G.lastThrownSpd = null;
-      setLog('🔄 ' + def.name + ' 投手體力耗盡，強制換上 ' + def.pitchers[nextIdx].name + ' 登板！');
-    }
   }
 
   /* ==================== RENDER ARENA & AWB SCOREBUG ==================== */
@@ -2965,6 +3104,8 @@ window.enterLeague = function(lg) {
     bCover.classList.toggle('hidden', !maskBatter);
 
     var defTeam = getDefTeam();
+    var defSide = getDefSide();
+    var offSide = getOffSide();
     var chanceDebuff = isOffChanceActive();
     var kCheerDebuff = isDefStrikeoutCheerActive();
 
@@ -2984,22 +3125,25 @@ window.enterLeague = function(lg) {
     document.getElementById('warnLow40').classList.toggle('hidden', !(stam < 40 && stam > 10));
     document.getElementById('warnCrit10').classList.toggle('hidden', !(stam <= 10));
 
-    var defMom = getSideMom(getDefSide());
+    var defMom = getSideMom(defSide);
+    var defUsedOnce = isSideCheerUsedOnce(defSide);
     document.getElementById('defCheerName').textContent = '📣 ' + defTeam.cheer;
-    document.getElementById('defMomentumText').textContent = '氣勢 ' + defMom + '%';
-    document.getElementById('defRallyStatus').textContent = kCheerDebuff ? '本局三振應援中' : '滿局結束清零';
+    document.getElementById('defMomentumText').textContent = '能量 ' + defMom + '%';
+    document.getElementById('defRallyStatus').textContent = kCheerDebuff
+      ? '當半局生效中・結束回50%'
+      : (defUsedOnce ? '能量獲得×2・結束回50%' : '半局生效・結束回50%');
     document.getElementById('defRallyCard').classList.toggle('hyped', kCheerDebuff || defMom >= 100);
     var btnDefRally = document.getElementById('btnDefRally');
     if (kCheerDebuff) {
-      btnDefRally.textContent = '⚡ 本局三振應援發動中：打者打擊/力量 -15% (' + defMom + '%/100%)';
+      btnDefRally.textContent = '⚡ 當半局三振應援生效中：打者打擊/力量 -15%（結束回50%）';
       btnDefRally.className = 'rally-btn active';
       btnDefRally.disabled = true;
     } else if (defMom >= 100) {
-      btnDefRally.textContent = '⚡ 氣勢100%！點擊發動三振應援(打者-15%)';
+      btnDefRally.textContent = '⚡ 能量100%！點擊主動發動三振應援(打者-15%)';
       btnDefRally.className = 'rally-btn ready-glow';
       btnDefRally.disabled = G.pitchLocked || G.busy;
     } else {
-      btnDefRally.textContent = '⚡ 三振應援(打者打擊/力量-15%) (' + defMom + '%/100%)';
+      btnDefRally.textContent = '⚡ 主動發動三振應援(打者打擊/力量-15%) (' + defMom + '%/100%)';
       btnDefRally.className = 'rally-btn';
       btnDefRally.disabled = true;
     }
@@ -3087,22 +3231,25 @@ window.enterLeague = function(lg) {
     if (G.bases[2]) rList.push('三壘 ' + G.bases[2].name);
     document.getElementById('runnerSummaryText').textContent = '壘上：' + (rList.length ? rList.join('、') : '無跑者');
 
-    var offMom = getSideMom(getOffSide());
+    var offMom = getSideMom(offSide);
+    var offUsedOnce = isSideCheerUsedOnce(offSide);
     document.getElementById('offCheerName').textContent = '📣 ' + offTeam.cheer;
-    document.getElementById('offMomentumText').textContent = '氣勢 ' + offMom + '%';
-    document.getElementById('offRallyStatus').textContent = chanceDebuff ? '本局嗆司應援中' : '滿局結束清零';
+    document.getElementById('offMomentumText').textContent = '能量 ' + offMom + '%';
+    document.getElementById('offRallyStatus').textContent = chanceDebuff
+      ? '當半局生效中・結束回50%'
+      : (offUsedOnce ? '能量獲得×2・結束回50%' : '半局生效・結束回50%');
     document.getElementById('offRallyCard').classList.toggle('hyped', chanceDebuff || offMom >= 100);
     var btnOffRally = document.getElementById('btnOffRally');
     if (chanceDebuff) {
-      btnOffRally.textContent = '🔥 本局嗆司應援發動中：投手控球 -15%、球速 -5Km (' + offMom + '%/100%)';
+      btnOffRally.textContent = '🔥 當半局嗆司應援生效中：投手控球 -15%、球速 -5Km（結束回50%）';
       btnOffRally.className = 'rally-btn active';
       btnOffRally.disabled = true;
     } else if (offMom >= 100) {
-      btnOffRally.textContent = '🔥 氣勢100%！點擊發動嗆司應援(投手控球-15%/球速-5Km)';
+      btnOffRally.textContent = '🔥 能量100%！點擊主動發動嗆司應援(投手控球-15%/球速-5Km)';
       btnOffRally.className = 'rally-btn ready-glow';
       btnOffRally.disabled = G.batLocked || G.busy;
     } else {
-      btnOffRally.textContent = '🔥 嗆司應援(投手控球-15%/球速-5Km) (' + offMom + '%/100%)';
+      btnOffRally.textContent = '🔥 主動發動嗆司應援(投手控球-15%/球速-5Km) (' + offMom + '%/100%)';
       btnOffRally.className = 'rally-btn';
       btnOffRally.disabled = true;
     }
@@ -3529,13 +3676,14 @@ window.enterLeague = function(lg) {
     G.balls = 0;
     G.bases = [null, null, null];
 
+    // 該半局結束：解除當半局生效的應援技能，且發動技能的隊伍能量回到 50%
+    settleHalfInningCheer();
+
     if (G.top && G.inning >= G.maxInnings && G.homeRuns > G.awayRuns) {
-      resetFullInningCheer();
       finishMatch('主隊領先無需進行下半局！');
       return true;
     }
     if (!G.top && G.inning >= G.maxInnings && G.awayRuns !== G.homeRuns) {
-      resetFullInningCheer();
       finishMatch('正規局數結束！');
       return true;
     }
@@ -3543,7 +3691,6 @@ window.enterLeague = function(lg) {
     if (G.top) {
       G.top = false;
     } else {
-      resetFullInningCheer();
       G.top = true;
       G.inning++;
     }
