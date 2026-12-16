@@ -1,12 +1,12 @@
-const CACHE_NAME = 'baseball-strategy-2026-cpbl-cheer-v8';
+const CACHE_NAME = 'baseball-strategy-2026-cpbl-cheer-v9';
 
 const CORE_ASSETS = [
   './',
   './index.html',
-  './manifest.json?v=7',
-  './icons/icon-180.png?v=7',
-  './icons/icon-192.png?v=7',
-  './icons/icon-512.png?v=7'
+  './manifest.json?v=9',
+  './icons/icon-180.png?v=9',
+  './icons/icon-192.png?v=9',
+  './icons/icon-512.png?v=9'
 ];
 
 const MP3_FILES = [
