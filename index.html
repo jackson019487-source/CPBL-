@@ -5,10 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<meta name="theme-color" content="#050912">
-<meta name="application-name" content="CPBL 2026">
-<meta name="apple-mobile-web-app-title" content="CPBL 2026">
-<title>CPBL 2026 & WBC 2026 策略投打對決・雙聯盟旗艦版 v7</title>
+<title>CPBL 2026 & WBC 2026 策略投打對決・雙聯盟旗艦版</title>
 <style>
   :root {
     --bg: #050912;
@@ -1217,6 +1214,15 @@
   }
 </style>
 
+<meta name="theme-color" content="#050912">
+<meta name="application-name" content="CPBL 2026">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CPBL 2026">
+<link rel="manifest" href="./manifest.json?v=8">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png?v=8">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=8">
+<link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png?v=8">
 <script>
 window.enterLeague = function(lg) {
   try {
@@ -1239,7 +1245,7 @@ window.enterLeague = function(lg) {
 <!-- ==================== 1. HOME DUAL-LEAGUE PORTAL ==================== -->
 <section id="portalScreen">
   <div class="portal-frame">
-    <div class="portal-badge">2026 BASEBALL STRATEGY SIMULATION・v7</div>
+    <div class="portal-badge">2026 BASEBALL STRATEGY SIMULATION・v8</div>
     <h1 class="portal-title">⚾ 策略投打對決・雙聯盟旗艦版</h1>
     <p class="portal-sub">手機・平板全尺寸離線可玩｜請先選擇欲遊玩的棒球聯盟（內建本機合成音效與戰績自動存檔）</p>
     <div class="portal-stats-bar" id="careerStatsBar">
@@ -1746,7 +1752,7 @@ window.enterLeague = function(lg) {
     if (h) h.textContent = SaveData.highScore;
   }
 
-  /* ==================== CPBL 球隊應援曲自動播放系統（純 ./music/*.mp3 對應） ==================== */
+  /* ==================== CPBL 球隊應援曲自動播放系統（支援離線快取 MP3 雙模式播放） ==================== */
   var CPBL_CHEER_MAP = {
     brothers:  { label: '中信兄弟', src: './music/Brothers.mp3' },
     monkeys:   { label: '樂天桃猿', src: './music/Rakuten.mp3' },
@@ -1762,8 +1768,70 @@ window.enterLeague = function(lg) {
     pausedByUser: false,
     pendingPlay: false,
     activeOffenseId: null,
-    audio: null
+    audio: null,
+    webSource: null,
+    webGain: null,
+    webBufferCache: {},
+    usingWebAudio: false
   };
+
+  function stopWebCheerNode() {
+    try {
+      if (CheerSys.webSource) {
+        CheerSys.webSource.stop(0);
+        CheerSys.webSource.disconnect();
+        CheerSys.webSource = null;
+      }
+    } catch (e) {}
+    CheerSys.usingWebAudio = false;
+  }
+
+  async function playMp3ViaWebAudio(offId, src) {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') {
+        await audioCtx.resume();
+      }
+
+      stopWebCheerNode();
+
+      var audioBuf = CheerSys.webBufferCache[offId];
+      if (!audioBuf) {
+        var res = await fetch(src);
+        if (!res || !res.ok) return false;
+        var arrBuf = await res.arrayBuffer();
+        audioBuf = await audioCtx.decodeAudioData(arrBuf);
+        CheerSys.webBufferCache[offId] = audioBuf;
+      }
+
+      if (!CheerSys.enabled || CheerSys.pausedByUser || CheerSys.activeOffenseId !== offId || G.league !== 'cpbl' || G.gameOver) {
+        return false;
+      }
+
+      var gainNode = audioCtx.createGain();
+      gainNode.gain.setValueAtTime(CheerSys.volume, audioCtx.currentTime);
+      gainNode.connect(audioCtx.destination);
+
+      var srcNode = audioCtx.createBufferSource();
+      srcNode.buffer = audioBuf;
+      srcNode.loop = true;
+      srcNode.connect(gainNode);
+      srcNode.start(0);
+
+      CheerSys.webGain = gainNode;
+      CheerSys.webSource = srcNode;
+      CheerSys.usingWebAudio = true;
+      CheerSys.pendingPlay = false;
+      updateCheerUi();
+      return true;
+    } catch (e) {
+      CheerSys.pendingPlay = true;
+      updateCheerUi();
+      return false;
+    }
+  }
 
   function ensureCheerAudio() {
     if (!CheerSys.audio) {
@@ -1772,6 +1840,12 @@ window.enterLeague = function(lg) {
         CheerSys.audio.loop = true;
         CheerSys.audio.preload = 'auto';
         CheerSys.audio.volume = CheerSys.volume;
+        CheerSys.audio.addEventListener('error', function() {
+          if (CheerSys.enabled && !CheerSys.pausedByUser && CheerSys.activeOffenseId && G.league === 'cpbl' && !G.gameOver) {
+            var entry = CPBL_CHEER_MAP[CheerSys.activeOffenseId];
+            if (entry) playMp3ViaWebAudio(CheerSys.activeOffenseId, entry.src);
+          }
+        });
       } catch (e) {
         CheerSys.audio = null;
       }
@@ -1793,8 +1867,8 @@ window.enterLeague = function(lg) {
         volEl.value = String(Math.round(CheerSys.volume * 100));
       }
       if (prEl) {
-        var isPaused = !!(CheerSys.audio && CheerSys.audio.paused && CheerSys.activeOffenseId && !CheerSys.pausedByUser);
-        prEl.textContent = CheerSys.pausedByUser ? '▶ 繼續' : (isPaused ? '▶ 繼續' : '⏸ 暫停');
+        var isPaused = CheerSys.pausedByUser || (!CheerSys.usingWebAudio && CheerSys.audio && CheerSys.audio.paused && CheerSys.activeOffenseId);
+        prEl.textContent = isPaused ? '▶ 繼續' : '⏸ 暫停';
       }
       if (!stEl) return;
 
@@ -1829,6 +1903,7 @@ window.enterLeague = function(lg) {
       if (clearActiveId) {
         CheerSys.activeOffenseId = null;
       }
+      stopWebCheerNode();
       if (CheerSys.audio) {
         CheerSys.audio.pause();
         CheerSys.audio.currentTime = 0;
@@ -1841,6 +1916,7 @@ window.enterLeague = function(lg) {
     try {
       CheerSys.pausedByUser = true;
       CheerSys.pendingPlay = false;
+      stopWebCheerNode();
       if (CheerSys.audio && !CheerSys.audio.paused) {
         CheerSys.audio.pause();
       }
@@ -1860,13 +1936,22 @@ window.enterLeague = function(lg) {
         stopCheerSong(true);
         return;
       }
-      var aud = ensureCheerAudio();
-      if (!aud) return;
+      CheerSys.activeOffenseId = off.id;
       var targetSrc = CPBL_CHEER_MAP[off.id].src;
+
+      if (!navigator.onLine) {
+        playMp3ViaWebAudio(off.id, targetSrc);
+        return;
+      }
+
+      var aud = ensureCheerAudio();
+      if (!aud) {
+        playMp3ViaWebAudio(off.id, targetSrc);
+        return;
+      }
       if (!aud.src || aud.src.indexOf(targetSrc.replace('./', '')) === -1) {
         aud.src = targetSrc;
       }
-      CheerSys.activeOffenseId = off.id;
       aud.volume = CheerSys.volume;
       var playPromise = aud.play();
       if (playPromise && typeof playPromise.then === 'function') {
@@ -1874,8 +1959,7 @@ window.enterLeague = function(lg) {
           CheerSys.pendingPlay = false;
           updateCheerUi();
         }).catch(function() {
-          CheerSys.pendingPlay = true;
-          updateCheerUi();
+          playMp3ViaWebAudio(off.id, targetSrc);
         });
       } else {
         updateCheerUi();
@@ -1892,6 +1976,9 @@ window.enterLeague = function(lg) {
       CheerSys.volume = v;
       if (CheerSys.audio) {
         CheerSys.audio.volume = v;
+      }
+      if (CheerSys.webGain && audioCtx) {
+        CheerSys.webGain.gain.setValueAtTime(v, audioCtx.currentTime);
       }
     } catch (e) {}
     updateCheerUi();
@@ -1929,16 +2016,24 @@ window.enterLeague = function(lg) {
         return;
       }
 
-      if (CheerSys.activeOffenseId === newOffId && CheerSys.audio && !CheerSys.audio.paused && !forceWhenEnabled) {
+      if (CheerSys.activeOffenseId === newOffId && !CheerSys.pausedByUser && !forceWhenEnabled &&
+          ((CheerSys.usingWebAudio && CheerSys.webSource) || (CheerSys.audio && !CheerSys.audio.paused))) {
         updateCheerUi();
         return;
       }
 
       CheerSys.activeOffenseId = newOffId;
       CheerSys.pausedByUser = false;
+      stopWebCheerNode();
+
+      if (!navigator.onLine) {
+        playMp3ViaWebAudio(newOffId, songEntry.src);
+        return;
+      }
+
       var aud = ensureCheerAudio();
       if (!aud) {
-        updateCheerUi();
+        playMp3ViaWebAudio(newOffId, songEntry.src);
         return;
       }
       aud.pause();
@@ -1952,8 +2047,7 @@ window.enterLeague = function(lg) {
           CheerSys.pendingPlay = false;
           updateCheerUi();
         }).catch(function() {
-          CheerSys.pendingPlay = true;
-          updateCheerUi();
+          playMp3ViaWebAudio(newOffId, songEntry.src);
         });
       } else {
         updateCheerUi();
@@ -1965,8 +2059,10 @@ window.enterLeague = function(lg) {
 
   function unlockCheerOnGesture() {
     try {
-      if (CheerSys.pendingPlay && CheerSys.enabled && !CheerSys.pausedByUser && G.league === 'cpbl' && !G.gameOver) {
-        resumeCheerSong();
+      if (CheerSys.enabled && !CheerSys.pausedByUser && G.league === 'cpbl' && !G.gameOver) {
+        if (CheerSys.pendingPlay || (!navigator.onLine && !CheerSys.usingWebAudio && CheerSys.activeOffenseId)) {
+          resumeCheerSong();
+        }
       }
     } catch (e) {}
   }
@@ -4337,6 +4433,20 @@ window.enterLeague = function(lg) {
     initAllBindings();
   }
 })();
+</script>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("./service-worker.js")
+      .then(function (reg) {
+        if (reg && typeof reg.update === "function") reg.update();
+      })
+      .catch(function (error) {
+        console.warn("Service Worker registration failed:", error);
+      });
+  });
+}
 </script>
 </body>
 </html>
