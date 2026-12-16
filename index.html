@@ -1767,68 +1767,311 @@ window.enterLeague = function(lg) {
     volume: 0.45,
     pausedByUser: false,
     pendingPlay: false,
+    playError: false,
     activeOffenseId: null,
+    requestSeq: 0,
+    activeRequestId: 0,
     audio: null,
+    htmlPlayingConfirmed: false,
+    htmlRequestId: 0,
+    htmlTeamId: null,
+    htmlSrc: '',
     webSource: null,
     webGain: null,
     webBufferCache: {},
+    webNodeActive: false,
+    webPlayingTeamId: null,
     usingWebAudio: false
   };
 
-  function stopWebCheerNode() {
-    try {
-      if (CheerSys.webSource) {
-        CheerSys.webSource.stop(0);
-        CheerSys.webSource.disconnect();
-        CheerSys.webSource = null;
-      }
-    } catch (e) {}
-    CheerSys.usingWebAudio = false;
+  function nextCheerRequestId() {
+    CheerSys.requestSeq += 1;
+    CheerSys.activeRequestId = CheerSys.requestSeq;
+    return CheerSys.activeRequestId;
   }
 
-  async function playMp3ViaWebAudio(offId, src) {
-    try {
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return false;
-      if (!audioCtx) audioCtx = new AC();
-      if (audioCtx.state === 'suspended') {
-        await audioCtx.resume();
-      }
+  function isCheerRequestStale(reqId, offId) {
+    if (typeof reqId === 'number' && reqId !== CheerSys.activeRequestId) return true;
+    if (offId && CheerSys.activeOffenseId !== offId) return true;
+    if (!CheerSys.enabled || CheerSys.pausedByUser || G.league !== 'cpbl' || G.gameOver) return true;
+    return false;
+  }
 
+  function isHtmlEventValid(evtReqId, evtTeamId, evtSrc) {
+    if (!evtReqId || evtReqId !== CheerSys.htmlRequestId) return false;
+    if (evtReqId !== CheerSys.activeRequestId) return false;
+    if (!evtTeamId || evtTeamId !== CheerSys.htmlTeamId || evtTeamId !== CheerSys.activeOffenseId) return false;
+    if (!evtSrc || evtSrc !== CheerSys.htmlSrc) return false;
+    if (!CheerSys.enabled || CheerSys.pausedByUser || G.league !== 'cpbl' || G.gameOver) return false;
+    return true;
+  }
+
+  function stopHtmlCheerAudio(invalidateMeta) {
+    CheerSys.htmlPlayingConfirmed = false;
+    if (invalidateMeta) {
+      CheerSys.htmlRequestId = 0;
+      CheerSys.htmlTeamId = null;
+      CheerSys.htmlSrc = '';
+    }
+    if (CheerSys.audio) {
+      try {
+        if (!CheerSys.audio.paused) {
+          CheerSys.audio.pause();
+        }
+      } catch (e) {}
+    }
+  }
+
+  function isCheerActuallyPlaying() {
+    var webPlaying = !!(
+      CheerSys.usingWebAudio &&
+      CheerSys.webNodeActive &&
+      CheerSys.webSource &&
+      CheerSys.webPlayingTeamId &&
+      CheerSys.webPlayingTeamId === CheerSys.activeOffenseId &&
+      audioCtx &&
+      audioCtx.state === 'running'
+    );
+    var htmlPlaying = !!(
+      CheerSys.audio &&
+      CheerSys.htmlPlayingConfirmed &&
+      CheerSys.htmlRequestId === CheerSys.activeRequestId &&
+      CheerSys.htmlTeamId === CheerSys.activeOffenseId &&
+      !CheerSys.audio.paused &&
+      !CheerSys.audio.ended &&
+      CheerSys.audio.error == null
+    );
+    return webPlaying || htmlPlaying;
+  }
+
+  function markCheerPlaybackFailed(offId, src, reason, reqId) {
+    var targetTeam = offId || CheerSys.activeOffenseId;
+    var isCurrent = !(typeof reqId === 'number' && reqId !== CheerSys.activeRequestId) &&
+                    (!targetTeam || targetTeam === CheerSys.activeOffenseId);
+
+    console.warn('[CheerSys] 應援曲播放失敗', {
+      requestId: reqId,
+      activeRequestId: CheerSys.activeRequestId,
+      teamId: targetTeam,
+      src: src,
+      reason: reason,
+      stale: !isCurrent
+    });
+
+    if (!isCurrent) {
+      return;
+    }
+
+    if (CheerSys.webPlayingTeamId === targetTeam || (!CheerSys.htmlPlayingConfirmed && CheerSys.usingWebAudio)) {
       stopWebCheerNode();
+    }
+    CheerSys.usingWebAudio = false;
+    CheerSys.htmlPlayingConfirmed = false;
+    CheerSys.playError = true;
+    CheerSys.pendingPlay = true;
+    updateCheerUi();
+  }
 
-      var audioBuf = CheerSys.webBufferCache[offId];
-      if (!audioBuf) {
-        var res = await fetch(src);
-        if (!res || !res.ok) return false;
-        var arrBuf = await res.arrayBuffer();
-        audioBuf = await audioCtx.decodeAudioData(arrBuf);
-        CheerSys.webBufferCache[offId] = audioBuf;
+  function stopWebCheerNode(targetNode) {
+    var nodeToStop = targetNode || CheerSys.webSource;
+    if (nodeToStop) {
+      nodeToStop._manualStop = true;
+      nodeToStop.onended = null;
+      try { nodeToStop.stop(0); } catch (stopErr) {}
+      try { nodeToStop.disconnect(); } catch (discErr) {}
+      if (nodeToStop._gainNode) {
+        try { nodeToStop._gainNode.disconnect(); } catch (nodeGainErr) {}
+        if (nodeToStop._gainNode === CheerSys.webGain) {
+          CheerSys.webGain = null;
+        }
+        nodeToStop._gainNode = null;
       }
+      if (!targetNode || nodeToStop === CheerSys.webSource) {
+        CheerSys.webSource = null;
+        CheerSys.webNodeActive = false;
+        CheerSys.webPlayingTeamId = null;
+        CheerSys.usingWebAudio = false;
+      }
+    } else if (!targetNode) {
+      CheerSys.webNodeActive = false;
+      CheerSys.webPlayingTeamId = null;
+      CheerSys.usingWebAudio = false;
+    }
+    if (!targetNode && CheerSys.webGain) {
+      try { CheerSys.webGain.disconnect(); } catch (gErr) {}
+      CheerSys.webGain = null;
+    }
+  }
 
-      if (!CheerSys.enabled || CheerSys.pausedByUser || CheerSys.activeOffenseId !== offId || G.league !== 'cpbl' || G.gameOver) {
+  async function playMp3ViaWebAudio(offId, src, reqId) {
+    var rId = (typeof reqId === 'number') ? reqId : CheerSys.activeRequestId;
+    try {
+      if (isCheerRequestStale(rId, offId)) {
+        updateCheerUi();
         return false;
       }
 
-      var gainNode = audioCtx.createGain();
-      gainNode.gain.setValueAtTime(CheerSys.volume, audioCtx.currentTime);
-      gainNode.connect(audioCtx.destination);
+      stopHtmlCheerAudio(true);
 
-      var srcNode = audioCtx.createBufferSource();
-      srcNode.buffer = audioBuf;
-      srcNode.loop = true;
-      srcNode.connect(gainNode);
-      srcNode.start(0);
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) {
+        console.error('[CheerSys] AudioContext 不支援', { requestId: rId, teamId: offId, src: src, reason: 'AudioContext unavailable' });
+        markCheerPlaybackFailed(offId, src, 'AudioContext 不支援', rId);
+        return false;
+      }
 
-      CheerSys.webGain = gainNode;
-      CheerSys.webSource = srcNode;
-      CheerSys.usingWebAudio = true;
-      CheerSys.pendingPlay = false;
-      updateCheerUi();
-      return true;
+      try {
+        if (!audioCtx || audioCtx.state === 'closed') {
+          audioCtx = new AC();
+        }
+      } catch (ctxErr) {
+        console.error('[CheerSys] AudioContext 建立失敗', { requestId: rId, teamId: offId, src: src, reason: ctxErr && ctxErr.message ? ctxErr.message : ctxErr });
+        markCheerPlaybackFailed(offId, src, 'AudioContext 建立失敗', rId);
+        return false;
+      }
+
+      if (audioCtx.state === 'suspended') {
+        try {
+          await audioCtx.resume();
+        } catch (resErr) {
+          console.warn('[CheerSys] AudioContext 恢復失敗（可能需要使用者手勢）', { requestId: rId, teamId: offId, src: src, reason: resErr && resErr.message ? resErr.message : resErr });
+          markCheerPlaybackFailed(offId, src, 'AudioContext suspended/resume 失敗', rId);
+          return false;
+        }
+      }
+
+      if (isCheerRequestStale(rId, offId)) {
+        updateCheerUi();
+        return false;
+      }
+
+      var audioBuf = CheerSys.webBufferCache[offId];
+      if (!audioBuf) {
+        var res;
+        try {
+          res = await fetch(src);
+        } catch (fetchErr) {
+          console.error('[CheerSys] MP3 fetch 失敗', { requestId: rId, teamId: offId, src: src, reason: fetchErr && fetchErr.message ? fetchErr.message : fetchErr });
+          markCheerPlaybackFailed(offId, src, 'MP3 fetch 失敗', rId);
+          return false;
+        }
+
+        if (isCheerRequestStale(rId, offId)) {
+          updateCheerUi();
+          return false;
+        }
+
+        if (!res || !res.ok) {
+          var statusCode = res ? res.status : 'no-response';
+          console.error('[CheerSys] HTTP 回應狀態異常', { requestId: rId, teamId: offId, src: src, status: statusCode, reason: 'HTTP status ' + statusCode });
+          markCheerPlaybackFailed(offId, src, 'HTTP 回應狀態異常 (' + statusCode + ')', rId);
+          return false;
+        }
+
+        var arrBuf;
+        try {
+          arrBuf = await res.arrayBuffer();
+        } catch (bufErr) {
+          console.error('[CheerSys] MP3 arrayBuffer 讀取失敗', { requestId: rId, teamId: offId, src: src, reason: bufErr && bufErr.message ? bufErr.message : bufErr });
+          markCheerPlaybackFailed(offId, src, 'MP3 arrayBuffer 讀取失敗', rId);
+          return false;
+        }
+
+        if (isCheerRequestStale(rId, offId)) {
+          updateCheerUi();
+          return false;
+        }
+
+        try {
+          audioBuf = await audioCtx.decodeAudioData(arrBuf);
+        } catch (decErr) {
+          console.error('[CheerSys] MP3 解碼失敗', { requestId: rId, teamId: offId, src: src, reason: decErr && decErr.message ? decErr.message : decErr });
+          markCheerPlaybackFailed(offId, src, 'MP3 解碼失敗', rId);
+          return false;
+        }
+
+        if (isCheerRequestStale(rId, offId)) {
+          updateCheerUi();
+          return false;
+        }
+
+        if (!audioBuf) {
+          console.error('[CheerSys] MP3 解碼結果為空', { requestId: rId, teamId: offId, src: src, reason: 'Empty decoded AudioBuffer' });
+          markCheerPlaybackFailed(offId, src, 'MP3 解碼結果為空', rId);
+          return false;
+        }
+
+        CheerSys.webBufferCache[offId] = audioBuf;
+      }
+
+      if (isCheerRequestStale(rId, offId)) {
+        updateCheerUi();
+        return false;
+      }
+
+      stopHtmlCheerAudio(true);
+      var prevNode = CheerSys.webSource;
+      if (prevNode) {
+        stopWebCheerNode(prevNode);
+      }
+
+      try {
+        var gainNode = audioCtx.createGain();
+        gainNode.gain.setValueAtTime(CheerSys.volume, audioCtx.currentTime);
+        gainNode.connect(audioCtx.destination);
+
+        var srcNode = audioCtx.createBufferSource();
+        srcNode.buffer = audioBuf;
+        srcNode.loop = true;
+        srcNode._manualStop = false;
+        srcNode._requestId = rId;
+        srcNode._teamId = offId;
+        srcNode._gainNode = gainNode;
+        srcNode.connect(gainNode);
+
+        srcNode.onended = function() {
+          var endedManually = !!srcNode._manualStop;
+          srcNode.onended = null;
+          try { srcNode.disconnect(); } catch (dErr) {}
+          if (srcNode._gainNode) {
+            try { srcNode._gainNode.disconnect(); } catch (gDiscErr) {}
+            if (srcNode._gainNode === CheerSys.webGain) {
+              CheerSys.webGain = null;
+            }
+            srcNode._gainNode = null;
+          }
+          if (CheerSys.webSource === srcNode) {
+            CheerSys.webSource = null;
+            CheerSys.webNodeActive = false;
+            CheerSys.webPlayingTeamId = null;
+            CheerSys.usingWebAudio = false;
+            if (!endedManually && !CheerSys.pausedByUser && CheerSys.enabled && CheerSys.activeOffenseId === offId && CheerSys.activeRequestId === rId && G.league === 'cpbl' && !G.gameOver) {
+              CheerSys.pendingPlay = true;
+            }
+            updateCheerUi();
+          }
+        };
+
+        srcNode.start(0);
+
+        CheerSys.webGain = gainNode;
+        CheerSys.webSource = srcNode;
+        CheerSys.webNodeActive = true;
+        CheerSys.webPlayingTeamId = offId;
+        CheerSys.usingWebAudio = true;
+        CheerSys.htmlPlayingConfirmed = false;
+        CheerSys.playError = false;
+        CheerSys.pendingPlay = false;
+        updateCheerUi();
+        return true;
+      } catch (startErr) {
+        console.error('[CheerSys] 音訊節點啟動失敗', { requestId: rId, teamId: offId, src: src, reason: startErr && startErr.message ? startErr.message : startErr });
+        markCheerPlaybackFailed(offId, src, '音訊節點啟動失敗', rId);
+        return false;
+      }
     } catch (e) {
-      CheerSys.pendingPlay = true;
-      updateCheerUi();
+      console.error('[CheerSys] Web Audio 播放流程例外', { requestId: rId, teamId: offId, src: src, reason: e && e.message ? e.message : e });
+      markCheerPlaybackFailed(offId, src, 'Web Audio 播放流程例外', rId);
       return false;
     }
   }
@@ -1836,16 +2079,75 @@ window.enterLeague = function(lg) {
   function ensureCheerAudio() {
     if (!CheerSys.audio) {
       try {
-        CheerSys.audio = new Audio();
-        CheerSys.audio.loop = true;
-        CheerSys.audio.preload = 'auto';
-        CheerSys.audio.volume = CheerSys.volume;
-        CheerSys.audio.addEventListener('error', function() {
-          if (CheerSys.enabled && !CheerSys.pausedByUser && CheerSys.activeOffenseId && G.league === 'cpbl' && !G.gameOver) {
-            var entry = CPBL_CHEER_MAP[CheerSys.activeOffenseId];
-            if (entry) playMp3ViaWebAudio(CheerSys.activeOffenseId, entry.src);
+        var aud = new Audio();
+        aud.loop = true;
+        aud.preload = 'auto';
+        aud.volume = CheerSys.volume;
+
+        aud.addEventListener('playing', function() {
+          var evtReqId = aud._reqId;
+          var evtTeamId = aud._teamId;
+          var evtSrc = aud._targetSrc;
+          if (!isHtmlEventValid(evtReqId, evtTeamId, evtSrc)) {
+            if (evtReqId !== CheerSys.htmlRequestId || CheerSys.pausedByUser || !CheerSys.enabled || G.league !== 'cpbl' || G.gameOver) {
+              try { aud.pause(); } catch (pErr) {}
+            }
+            return;
+          }
+          stopWebCheerNode();
+          CheerSys.htmlPlayingConfirmed = true;
+          CheerSys.usingWebAudio = false;
+          CheerSys.playError = false;
+          CheerSys.pendingPlay = false;
+          updateCheerUi();
+        });
+
+        aud.addEventListener('pause', function() {
+          var evtReqId = aud._reqId;
+          var evtTeamId = aud._teamId;
+          var evtSrc = aud._targetSrc;
+          if (!evtReqId || evtReqId !== CheerSys.htmlRequestId || evtTeamId !== CheerSys.htmlTeamId || evtSrc !== CheerSys.htmlSrc) {
+            return;
+          }
+          CheerSys.htmlPlayingConfirmed = false;
+          if (!CheerSys.pausedByUser && CheerSys.enabled && CheerSys.activeOffenseId === evtTeamId && CheerSys.activeRequestId === evtReqId && !CheerSys.usingWebAudio && G.league === 'cpbl' && !G.gameOver) {
+            CheerSys.pendingPlay = true;
+          }
+          updateCheerUi();
+        });
+
+        aud.addEventListener('error', function() {
+          var evtReqId = aud._reqId;
+          var evtTeamId = aud._teamId;
+          var evtSrc = aud._targetSrc;
+          var errCode = (aud.error) ? aud.error.code : 'unknown';
+
+          if (!evtReqId || evtReqId !== CheerSys.htmlRequestId || evtTeamId !== CheerSys.htmlTeamId || evtSrc !== CheerSys.htmlSrc) {
+            console.warn('[CheerSys] 忽略過期 HTMLAudio error 事件', {
+              eventRequestId: evtReqId,
+              currentHtmlRequestId: CheerSys.htmlRequestId,
+              eventTeamId: evtTeamId,
+              eventSrc: evtSrc,
+              reason: 'HTMLAudio error code ' + errCode
+            });
+            return;
+          }
+
+          CheerSys.htmlPlayingConfirmed = false;
+          console.warn('[CheerSys] HTMLAudio error 事件，嘗試改用 Web Audio API 播放 MP3', {
+            requestId: evtReqId,
+            teamId: evtTeamId,
+            src: evtSrc,
+            reason: 'HTMLAudio error code ' + errCode
+          });
+          if (isHtmlEventValid(evtReqId, evtTeamId, evtSrc)) {
+            playMp3ViaWebAudio(evtTeamId, evtSrc, evtReqId);
+          } else {
+            markCheerPlaybackFailed(evtTeamId, evtSrc, 'HTMLAudio error code ' + errCode, evtReqId);
           }
         });
+
+        CheerSys.audio = aud;
       } catch (e) {
         CheerSys.audio = null;
       }
@@ -1860,6 +2162,8 @@ window.enterLeague = function(lg) {
       var prEl = document.getElementById('btnCheerPauseResume');
       var volEl = document.getElementById('cheerVolumeRange');
 
+      var actuallyPlaying = isCheerActuallyPlaying();
+
       if (togEl) {
         togEl.textContent = CheerSys.enabled ? '🎵 開' : '🔇 關';
       }
@@ -1867,7 +2171,7 @@ window.enterLeague = function(lg) {
         volEl.value = String(Math.round(CheerSys.volume * 100));
       }
       if (prEl) {
-        var isPaused = CheerSys.pausedByUser || (!CheerSys.usingWebAudio && CheerSys.audio && CheerSys.audio.paused && CheerSys.activeOffenseId);
+        var isPaused = CheerSys.pausedByUser || (!actuallyPlaying && !!CheerSys.activeOffenseId);
         prEl.textContent = isPaused ? '▶ 繼續' : '⏸ 暫停';
       }
       if (!stEl) return;
@@ -1888,25 +2192,30 @@ window.enterLeague = function(lg) {
       var lbl = info ? info.label : CheerSys.activeOffenseId;
       if (CheerSys.pausedByUser) {
         stEl.textContent = '⏸ 已暫停：' + lbl;
-      } else if (CheerSys.pendingPlay) {
-        stEl.textContent = '👆 點擊畫面播放：' + lbl;
-      } else {
+      } else if (actuallyPlaying && !CheerSys.pendingPlay && !CheerSys.playError) {
         stEl.textContent = '🎵 播放中：' + lbl;
+      } else if (CheerSys.playError) {
+        stEl.textContent = '⚠️ 應援曲載入失敗，點擊畫面重試：' + lbl;
+      } else {
+        stEl.textContent = '👆 點擊畫面播放：' + lbl;
       }
     } catch (e) {}
   }
 
   function stopCheerSong(clearActiveId) {
     try {
+      CheerSys.requestSeq += 1;
+      CheerSys.activeRequestId = CheerSys.requestSeq;
       CheerSys.pendingPlay = false;
+      CheerSys.playError = false;
       CheerSys.pausedByUser = false;
       if (clearActiveId) {
         CheerSys.activeOffenseId = null;
       }
       stopWebCheerNode();
+      stopHtmlCheerAudio(true);
       if (CheerSys.audio) {
-        CheerSys.audio.pause();
-        CheerSys.audio.currentTime = 0;
+        try { CheerSys.audio.currentTime = 0; } catch (ctErr) {}
       }
     } catch (e) {}
     updateCheerUi();
@@ -1914,17 +2223,119 @@ window.enterLeague = function(lg) {
 
   function pauseCheerSong() {
     try {
+      CheerSys.requestSeq += 1;
+      CheerSys.activeRequestId = CheerSys.requestSeq;
       CheerSys.pausedByUser = true;
       CheerSys.pendingPlay = false;
       stopWebCheerNode();
-      if (CheerSys.audio && !CheerSys.audio.paused) {
-        CheerSys.audio.pause();
-      }
+      stopHtmlCheerAudio(true);
     } catch (e) {}
     updateCheerUi();
   }
 
+  function startHtmlOrWebCheer(offId, targetSrc, reqId) {
+    stopWebCheerNode();
+    stopHtmlCheerAudio(true);
+
+    var aud = ensureCheerAudio();
+    if (!aud) {
+      playMp3ViaWebAudio(offId, targetSrc, reqId);
+      return;
+    }
+
+    CheerSys.htmlRequestId = reqId;
+    CheerSys.htmlTeamId = offId;
+    CheerSys.htmlSrc = targetSrc;
+    aud._reqId = reqId;
+    aud._teamId = offId;
+    aud._targetSrc = targetSrc;
+
+    try {
+      aud.pause();
+      aud.currentTime = 0;
+    } catch (resetErr) {}
+
+    try {
+      aud.src = targetSrc;
+      aud.volume = CheerSys.volume;
+    } catch (srcErr) {
+      console.warn('[CheerSys] 設定 HTMLAudio src 失敗，改用 Web Audio API 播放 MP3', {
+        requestId: reqId,
+        teamId: offId,
+        src: targetSrc,
+        reason: srcErr && srcErr.message ? srcErr.message : srcErr
+      });
+      stopHtmlCheerAudio(true);
+      playMp3ViaWebAudio(offId, targetSrc, reqId);
+      return;
+    }
+
+    var playPromise;
+    try {
+      playPromise = aud.play();
+    } catch (syncPlayErr) {
+      console.warn('[CheerSys] HTMLAudio play() 同步例外，改用 Web Audio API 播放 MP3', {
+        requestId: reqId,
+        teamId: offId,
+        src: targetSrc,
+        reason: syncPlayErr && syncPlayErr.message ? syncPlayErr.message : syncPlayErr
+      });
+      stopHtmlCheerAudio(true);
+      playMp3ViaWebAudio(offId, targetSrc, reqId);
+      return;
+    }
+
+    if (playPromise && typeof playPromise.then === 'function') {
+      playPromise.then(function() {
+        if (!isHtmlEventValid(reqId, offId, targetSrc)) {
+          if (reqId !== CheerSys.htmlRequestId) {
+            return;
+          }
+          stopHtmlCheerAudio(true);
+          updateCheerUi();
+          return;
+        }
+        stopWebCheerNode();
+        CheerSys.htmlPlayingConfirmed = !aud.paused && aud.error == null;
+        CheerSys.usingWebAudio = false;
+        if (CheerSys.htmlPlayingConfirmed) {
+          CheerSys.playError = false;
+          CheerSys.pendingPlay = false;
+          updateCheerUi();
+        } else {
+          stopHtmlCheerAudio(true);
+          playMp3ViaWebAudio(offId, targetSrc, reqId);
+        }
+      }).catch(function(playErr) {
+        if (!isHtmlEventValid(reqId, offId, targetSrc)) {
+          return;
+        }
+        stopHtmlCheerAudio(true);
+        console.warn('[CheerSys] HTMLAudio play() 被拒絕，嘗試改用 Web Audio API 播放 MP3', {
+          requestId: reqId,
+          teamId: offId,
+          src: targetSrc,
+          reason: playErr && playErr.message ? playErr.message : playErr
+        });
+        playMp3ViaWebAudio(offId, targetSrc, reqId);
+      });
+    } else {
+      if (isHtmlEventValid(reqId, offId, targetSrc) && !aud.paused && aud.error == null) {
+        stopWebCheerNode();
+        CheerSys.htmlPlayingConfirmed = true;
+        CheerSys.usingWebAudio = false;
+        CheerSys.playError = false;
+        CheerSys.pendingPlay = false;
+        updateCheerUi();
+      } else if (isHtmlEventValid(reqId, offId, targetSrc)) {
+        stopHtmlCheerAudio(true);
+        playMp3ViaWebAudio(offId, targetSrc, reqId);
+      }
+    }
+  }
+
   function resumeCheerSong() {
+    var reqId = nextCheerRequestId();
     try {
       CheerSys.pausedByUser = false;
       if (!CheerSys.enabled || G.league !== 'cpbl' || G.gameOver) {
@@ -1938,34 +2349,9 @@ window.enterLeague = function(lg) {
       }
       CheerSys.activeOffenseId = off.id;
       var targetSrc = CPBL_CHEER_MAP[off.id].src;
-
-      if (!navigator.onLine) {
-        playMp3ViaWebAudio(off.id, targetSrc);
-        return;
-      }
-
-      var aud = ensureCheerAudio();
-      if (!aud) {
-        playMp3ViaWebAudio(off.id, targetSrc);
-        return;
-      }
-      if (!aud.src || aud.src.indexOf(targetSrc.replace('./', '')) === -1) {
-        aud.src = targetSrc;
-      }
-      aud.volume = CheerSys.volume;
-      var playPromise = aud.play();
-      if (playPromise && typeof playPromise.then === 'function') {
-        playPromise.then(function() {
-          CheerSys.pendingPlay = false;
-          updateCheerUi();
-        }).catch(function() {
-          playMp3ViaWebAudio(off.id, targetSrc);
-        });
-      } else {
-        updateCheerUi();
-      }
+      startHtmlOrWebCheer(off.id, targetSrc, reqId);
     } catch (e) {
-      updateCheerUi();
+      markCheerPlaybackFailed(CheerSys.activeOffenseId, '', e && e.message ? e.message : e, reqId);
     }
   }
 
@@ -2016,51 +2402,25 @@ window.enterLeague = function(lg) {
         return;
       }
 
-      if (CheerSys.activeOffenseId === newOffId && !CheerSys.pausedByUser && !forceWhenEnabled &&
-          ((CheerSys.usingWebAudio && CheerSys.webSource) || (CheerSys.audio && !CheerSys.audio.paused))) {
+      if (CheerSys.activeOffenseId === newOffId && !CheerSys.pausedByUser && !forceWhenEnabled && isCheerActuallyPlaying()) {
         updateCheerUi();
         return;
       }
 
+      var reqId = nextCheerRequestId();
       CheerSys.activeOffenseId = newOffId;
       CheerSys.pausedByUser = false;
-      stopWebCheerNode();
-
-      if (!navigator.onLine) {
-        playMp3ViaWebAudio(newOffId, songEntry.src);
-        return;
-      }
-
-      var aud = ensureCheerAudio();
-      if (!aud) {
-        playMp3ViaWebAudio(newOffId, songEntry.src);
-        return;
-      }
-      aud.pause();
-      aud.currentTime = 0;
-      aud.src = songEntry.src;
-      aud.volume = CheerSys.volume;
-
-      var p = aud.play();
-      if (p && typeof p.then === 'function') {
-        p.then(function() {
-          CheerSys.pendingPlay = false;
-          updateCheerUi();
-        }).catch(function() {
-          playMp3ViaWebAudio(newOffId, songEntry.src);
-        });
-      } else {
-        updateCheerUi();
-      }
+      CheerSys.playError = false;
+      startHtmlOrWebCheer(newOffId, songEntry.src, reqId);
     } catch (e) {
-      updateCheerUi();
+      markCheerPlaybackFailed(CheerSys.activeOffenseId, '', e && e.message ? e.message : e, CheerSys.activeRequestId);
     }
   }
 
   function unlockCheerOnGesture() {
     try {
       if (CheerSys.enabled && !CheerSys.pausedByUser && G.league === 'cpbl' && !G.gameOver) {
-        if (CheerSys.pendingPlay || (!navigator.onLine && !CheerSys.usingWebAudio && CheerSys.activeOffenseId)) {
+        if (!isCheerActuallyPlaying() && CheerSys.activeOffenseId) {
           resumeCheerSong();
         }
       }
