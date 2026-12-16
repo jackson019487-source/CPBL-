@@ -1,4 +1,4 @@
-const CACHE_NAME = 'baseball-strategy-2026-cpbl-cheer-v7';
+const CACHE_NAME = 'baseball-strategy-2026-cpbl-cheer-v8';
 
 const CORE_ASSETS = [
   './',
@@ -9,32 +9,47 @@ const CORE_ASSETS = [
   './icons/icon-512.png?v=7'
 ];
 
-const MP3_ASSETS = [
-  './music/Brothers.mp3',
-  './music/Rakuten.mp3',
-  './music/Lions.mp3',
-  './music/' + encodeURIComponent('氣蓋山河.mp3'),
-  './music/Guardians.mp3',
-  './music/Dragons.mp3'
+const MP3_FILES = [
+  'Brothers.mp3',
+  'Rakuten.mp3',
+  'Lions.mp3',
+  '氣蓋山河.mp3',
+  'Guardians.mp3',
+  'Dragons.mp3'
 ];
+
+// 統一轉成標準化完整 URL 字串，避免相對路徑與中文 encodeURIComponent 比對落差
+function getMp3Urls() {
+  return MP3_FILES.map((name) => new URL('./music/' + encodeURIComponent(name), self.location).href);
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
       await cache.addAll(CORE_ASSETS);
-      await Promise.all(
-        MP3_ASSETS.map(async (url) => {
-          try {
-            const req = new Request(url, { cache: 'reload' });
-            const res = await fetch(req);
-            if (res && res.ok) {
-              await cache.put(url, res);
-            }
-          } catch (err) {
-            console.warn('MP3 precache skipped:', url, err);
+
+      // 改為逐首循序下載並存入完整 Blob/Response，避免並發過載導致手機端寫入失敗
+      const mp3Urls = getMp3Urls();
+      for (const fullUrl of mp3Urls) {
+        try {
+          const res = await fetch(fullUrl, { cache: 'reload' });
+          if (res && res.ok) {
+            const buf = await res.arrayBuffer();
+            const cleanRes = new Response(buf, {
+              status: 200,
+              statusText: 'OK',
+              headers: {
+                'Content-Type': 'audio/mpeg',
+                'Content-Length': String(buf.byteLength),
+                'Accept-Ranges': 'bytes'
+              }
+            });
+            await cache.put(fullUrl, cleanRes);
           }
-        })
-      );
+        } catch (err) {
+          console.warn('MP3 precache failed:', fullUrl, err);
+        }
+      }
     })
   );
   self.skipWaiting();
@@ -55,28 +70,37 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-async function handleRangeRequest(request, cachedResponse) {
-  const rangeHeader = request.headers.get('range');
-  if (!rangeHeader) {
-    return cachedResponse;
-  }
-
+async function buildRangeResponse(request, cachedResponse) {
   const arrayBuffer = await cachedResponse.arrayBuffer();
   const totalLength = arrayBuffer.byteLength;
-  const match = /bytes=(\d+)-(\d*)/.exec(rangeHeader);
+  const rangeHeader = request.headers.get('range');
 
-  if (!match) {
+  if (!rangeHeader) {
     return new Response(arrayBuffer, {
       status: 200,
+      statusText: 'OK',
       headers: {
-        'Content-Type': cachedResponse.headers.get('Content-Type') || 'audio/mpeg',
+        'Content-Type': 'audio/mpeg',
         'Content-Length': String(totalLength),
         'Accept-Ranges': 'bytes'
       }
     });
   }
 
-  const start = Number(match[1]);
+  const match = /bytes=(\d+)-(\d*)/.exec(rangeHeader);
+  if (!match) {
+    return new Response(arrayBuffer, {
+      status: 200,
+      statusText: 'OK',
+      headers: {
+        'Content-Type': 'audio/mpeg',
+        'Content-Length': String(totalLength),
+        'Accept-Ranges': 'bytes'
+      }
+    });
+  }
+
+  const start = Math.min(Number(match[1]), totalLength - 1);
   const end = match[2] ? Math.min(Number(match[2]), totalLength - 1) : totalLength - 1;
   const sliced = arrayBuffer.slice(start, end + 1);
 
@@ -84,7 +108,7 @@ async function handleRangeRequest(request, cachedResponse) {
     status: 206,
     statusText: 'Partial Content',
     headers: {
-      'Content-Type': cachedResponse.headers.get('Content-Type') || 'audio/mpeg',
+      'Content-Type': 'audio/mpeg',
       'Content-Range': `bytes ${start}-${end}/${totalLength}`,
       'Content-Length': String(sliced.byteLength),
       'Accept-Ranges': 'bytes'
@@ -99,19 +123,30 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  if (url.pathname.endsWith('.mp3')) {
+  // 音檔請求：一律使用不含 Range header 的標準 URL 字串查詢快取
+  if (url.pathname.toLowerCase().endsWith('.mp3')) {
+    const normalizedUrl = url.origin + url.pathname;
     event.respondWith(
       (async () => {
         const cache = await caches.open(CACHE_NAME);
-        const cached = await cache.match(request, { ignoreSearch: true }) ||
-                       await cache.match(url.pathname);
+        const cached = await cache.match(normalizedUrl);
         if (cached) {
-          return handleRangeRequest(request, cached.clone());
+          return buildRangeResponse(request, cached.clone());
         }
         try {
-          const netRes = await fetch(request);
-          if (netRes && netRes.status === 200) {
-            cache.put(url.pathname, netRes.clone());
+          const netRes = await fetch(normalizedUrl);
+          if (netRes && netRes.ok) {
+            const buf = await netRes.arrayBuffer();
+            const storeRes = new Response(buf, {
+              status: 200,
+              headers: {
+                'Content-Type': 'audio/mpeg',
+                'Content-Length': String(buf.byteLength),
+                'Accept-Ranges': 'bytes'
+              }
+            });
+            await cache.put(normalizedUrl, storeRes.clone());
+            return buildRangeResponse(request, storeRes);
           }
           return netRes;
         } catch (err) {
