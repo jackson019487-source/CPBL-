@@ -2950,7 +2950,7 @@ window.enterLeague = function(lg) {
   }
 
   function activateOffChance() {
-    if (G.pitchLocked || G.batLocked || G.busy || G.gameOver) return;
+    if (G.busy || G.gameOver) return;
     var offSide = getOffSide();
     if (getSideMom(offSide) < 100) return;
     if (offSide === 'away') {
@@ -2966,7 +2966,7 @@ window.enterLeague = function(lg) {
   }
 
   function activateDefStrikeoutCheer() {
-    if (G.pitchLocked || G.batLocked || G.busy || G.gameOver) return;
+    if (G.busy || G.gameOver) return;
     var defSide = getDefSide();
     if (getSideMom(defSide) < 100) return;
     if (defSide === 'away') {
@@ -3500,7 +3500,7 @@ window.enterLeague = function(lg) {
     } else if (defMom >= 100) {
       btnDefRally.textContent = '⚡ 能量100%！點擊主動發動三振應援(打者-15%)';
       btnDefRally.className = 'rally-btn ready-glow';
-      btnDefRally.disabled = G.pitchLocked || G.busy;
+      btnDefRally.disabled = G.busy || G.gameOver;
     } else {
       btnDefRally.textContent = '⚡ 三振應援(打者打擊/力量-15%) (' + defMom + '%/100%)';
       btnDefRally.className = 'rally-btn';
@@ -3605,7 +3605,7 @@ window.enterLeague = function(lg) {
     } else if (offMom >= 100) {
       btnOffRally.textContent = '🔥 能量100%！點擊主動發動嗆司應援(投手控球-15%/球速-5Km)';
       btnOffRally.className = 'rally-btn ready-glow';
-      btnOffRally.disabled = G.batLocked || G.busy;
+      btnOffRally.disabled = G.busy || G.gameOver;
     } else {
       btnOffRally.textContent = '🔥 嗆司應援(投手控球-15%/球速-5Km) (' + offMom + '%/100%)';
       btnOffRally.className = 'rally-btn';
