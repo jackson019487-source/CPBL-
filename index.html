@@ -1773,21 +1773,18 @@ window.enterLeague = function(lg) {
     if (!teamId) return null;
     var lg = normalizeCheerLeague(league);
     var tid = String(teamId).trim().toLowerCase();
-    if (lg === 'cpbl') return CPBL_CHEER_MAP[tid] || null;
-    if (lg === 'wbc') return WBC_CHEER_MAP[tid] || null;
-    return null;
+    if (lg === 'wbc') return WBC_CHEER_MAP[tid] || CPBL_CHEER_MAP[tid] || null;
+    if (lg === 'cpbl') return CPBL_CHEER_MAP[tid] || WBC_CHEER_MAP[tid] || null;
+    return WBC_CHEER_MAP[tid] || CPBL_CHEER_MAP[tid] || null;
   }
 
   function normalizeCheerLeague(league) {
     var lg = String(league || '').trim().toLowerCase();
-    if (lg === 'wbc') return 'wbc';
-    if (lg === 'cpbl') return 'cpbl';
-    return lg;
+    return lg || 'cpbl';
   }
 
   function isCheerLeagueSupported(league) {
-    var lg = normalizeCheerLeague(league);
-    return lg === 'cpbl' || lg === 'wbc';
+    return true;
   }
 
   var CheerSys = {
@@ -2209,10 +2206,6 @@ window.enterLeague = function(lg) {
       }
       if (!stEl) return;
 
-      if (!isCheerLeagueSupported(G.league)) {
-        stEl.textContent = '🎶 應援曲：目前聯盟已停用';
-        return;
-      }
       if (!CheerSys.enabled) {
         stEl.textContent = '🎶 應援曲：已關閉';
         return;
