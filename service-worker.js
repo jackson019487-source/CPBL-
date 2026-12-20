@@ -30,15 +30,19 @@ function getMp3Urls() {
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(async (cache) => {
+    (async () => {
+      const cache = await caches.open(CACHE_NAME);
       await cache.addAll(CORE_ASSETS);
 
       const mp3Urls = getMp3Urls();
+
       for (const fullUrl of mp3Urls) {
         try {
           const res = await fetch(fullUrl, { cache: 'reload' });
+
           if (res && res.ok) {
             const buf = await res.arrayBuffer();
+
             const cleanRes = new Response(buf, {
               status: 200,
               statusText: 'OK',
@@ -48,15 +52,17 @@ self.addEventListener('install', (event) => {
                 'Accept-Ranges': 'bytes'
               }
             });
+
             await cache.put(fullUrl, cleanRes);
           }
         } catch (err) {
           console.warn('MP3 precache failed:', fullUrl, err);
         }
       }
-    })
+
+      await self.skipWaiting();
+    })()
   );
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
