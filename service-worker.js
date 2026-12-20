@@ -1,4 +1,4 @@
-const CACHE_NAME = 'baseball-strategy-2026-cheer-v12';
+const CACHE_NAME = 'baseball-strategy-2026-cheer-v13';
 
 const CORE_ASSETS = [
   './',
@@ -170,16 +170,28 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  event.respondWith(
-    caches.match(request, { ignoreSearch: true }).then((cached) => {
+event.respondWith(
+  (async () => {
+    try {
+      const netRes = await fetch(request, { cache: 'no-store' });
+
+      if (netRes && netRes.status === 200) {
+        const copy = netRes.clone();
+        const cache = await caches.open(CACHE_NAME);
+        await cache.put(request, copy);
+      }
+
+      return netRes;
+    } catch (err) {
+      const cached = await caches.match(request, { ignoreSearch: true });
+
       if (cached) return cached;
-      return fetch(request).then((netRes) => {
-        if (netRes && netRes.status === 200) {
-          const copy = netRes.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-        }
-        return netRes;
+
+      return new Response('Offline page unavailable', {
+        status: 503,
+        statusText: 'Offline'
       });
-    })
-  );
+    }
+   })()
+  });
 });
