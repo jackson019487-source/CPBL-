@@ -1266,7 +1266,7 @@ window.enterLeague = function(lg) {
               <span class="lc-pill">CPBL 中華職棒</span>
             </div>
             <h2 class="lc-title">CPBL 中華職棒 2026</h2>
-            <p class="lc-desc">收錄中職六隊最新 1～9 棒先發打線、30 位五大牛棚定位投手、專屬 ★ 招牌球種（含徐若熙 ★叉指變速球）與六隊啦啦隊應援技。</p>
+            <p class="lc-desc">收錄中職六隊最新 1～9 棒先發打線、30 位五大牛棚定位投手、專屬 ★ 招牌球種（含徐若熙 ★叉指變速球）與雙聯盟應援曲播放系統。</p>
           </div>
           <div class="lc-foot-group">
             <div class="lc-teams-bar">
@@ -1498,7 +1498,7 @@ window.enterLeague = function(lg) {
           <button type="button" class="util-btn" id="btnToggleFlip">🔄 切換方向</button>
           <button type="button" class="util-btn" id="btnReturnLobby">🏟️ 重選隊伍</button>
         </div>
-        <div class="cheer-ctrl-bar" id="cpblCheerControlBar" style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:nowrap;overflow-x:auto;background:#080e1c;border:1px solid var(--border);border-radius:8px;padding:5px 8px;font-size:11px;">
+        <div class="cheer-ctrl-bar" id="cheerControlBar" style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:nowrap;overflow-x:auto;background:#080e1c;border:1px solid var(--border);border-radius:8px;padding:5px 8px;font-size:11px;">
           <span id="cheerTrackStatus" style="color:#fde047;font-weight:800;white-space:nowrap;flex-shrink:0;">🎶 應援曲：待機中</span>
           <div style="display:flex;align-items:center;gap:4px;flex-wrap:nowrap;flex-shrink:0;">
             <button type="button" class="util-btn" id="btnCheerToggle" style="padding:3px 6px;white-space:nowrap;">🎵 開</button>
@@ -1752,7 +1752,7 @@ window.enterLeague = function(lg) {
     if (h) h.textContent = SaveData.highScore;
   }
 
-  /* ==================== CPBL 球隊應援曲自動播放系統（支援離線快取 MP3 雙模式播放） ==================== */
+  /* ==================== 雙聯盟應援曲自動播放系統（支援離線快取 MP3 雙模式播放） ==================== */
   var CPBL_CHEER_MAP = {
     brothers:  { label: '中信兄弟', src: './music/Brothers.mp3' },
     monkeys:   { label: '樂天桃猿', src: './music/Rakuten.mp3' },
@@ -1762,6 +1762,24 @@ window.enterLeague = function(lg) {
     dragons:   { label: '味全龍',   src: './music/Dragons.mp3' }
   };
 
+  var WBC_CHEER_MAP = {
+    taiwan: { label: '中華隊',     src: './music/Taiwan.mp3' },
+    japan:  { label: '日本武士隊', src: './music/Japan.mp3' },
+    korea:  { label: '韓國隊',     src: './music/Korea.mp3' },
+    usa:    { label: '美國隊',     src: './music/America.mp3' }
+  };
+
+  function getCheerEntryByTeam(league, teamId) {
+    if (!teamId) return null;
+    if (league === 'cpbl') return CPBL_CHEER_MAP[teamId] || null;
+    if (league === 'wbc') return WBC_CHEER_MAP[teamId] || null;
+    return null;
+  }
+
+  function isCheerLeagueSupported(league) {
+    return league === 'cpbl' || league === 'wbc';
+  }
+
   var CheerSys = {
     enabled: true,
     volume: 0.45,
@@ -1769,6 +1787,7 @@ window.enterLeague = function(lg) {
     pendingPlay: false,
     playError: false,
     activeOffenseId: null,
+    activeLeague: null,
     requestSeq: 0,
     activeRequestId: 0,
     audio: null,
@@ -1793,7 +1812,7 @@ window.enterLeague = function(lg) {
   function isCheerRequestStale(reqId, offId) {
     if (typeof reqId === 'number' && reqId !== CheerSys.activeRequestId) return true;
     if (offId && CheerSys.activeOffenseId !== offId) return true;
-    if (!CheerSys.enabled || CheerSys.pausedByUser || G.league !== 'cpbl' || G.gameOver) return true;
+    if (!CheerSys.enabled || CheerSys.pausedByUser || !isCheerLeagueSupported(G.league) || G.gameOver) return true;
     return false;
   }
 
@@ -1802,7 +1821,7 @@ window.enterLeague = function(lg) {
     if (evtReqId !== CheerSys.activeRequestId) return false;
     if (!evtTeamId || evtTeamId !== CheerSys.htmlTeamId || evtTeamId !== CheerSys.activeOffenseId) return false;
     if (!evtSrc || evtSrc !== CheerSys.htmlSrc) return false;
-    if (!CheerSys.enabled || CheerSys.pausedByUser || G.league !== 'cpbl' || G.gameOver) return false;
+    if (!CheerSys.enabled || CheerSys.pausedByUser || !isCheerLeagueSupported(G.league) || G.gameOver) return false;
     return true;
   }
 
@@ -1852,6 +1871,7 @@ window.enterLeague = function(lg) {
     console.warn('[CheerSys] 應援曲播放失敗', {
       requestId: reqId,
       activeRequestId: CheerSys.activeRequestId,
+      league: G.league,
       teamId: targetTeam,
       src: src,
       reason: reason,
@@ -1905,6 +1925,7 @@ window.enterLeague = function(lg) {
 
   async function playMp3ViaWebAudio(offId, src, reqId) {
     var rId = (typeof reqId === 'number') ? reqId : CheerSys.activeRequestId;
+    var cacheKey = (G.league || 'cpbl') + ':' + offId;
     try {
       if (isCheerRequestStale(rId, offId)) {
         updateCheerUi();
@@ -1945,7 +1966,7 @@ window.enterLeague = function(lg) {
         return false;
       }
 
-      var audioBuf = CheerSys.webBufferCache[offId];
+      var audioBuf = CheerSys.webBufferCache[cacheKey];
       if (!audioBuf) {
         var res;
         try {
@@ -2001,7 +2022,7 @@ window.enterLeague = function(lg) {
           return false;
         }
 
-        CheerSys.webBufferCache[offId] = audioBuf;
+        CheerSys.webBufferCache[cacheKey] = audioBuf;
       }
 
       if (isCheerRequestStale(rId, offId)) {
@@ -2045,7 +2066,7 @@ window.enterLeague = function(lg) {
             CheerSys.webNodeActive = false;
             CheerSys.webPlayingTeamId = null;
             CheerSys.usingWebAudio = false;
-            if (!endedManually && !CheerSys.pausedByUser && CheerSys.enabled && CheerSys.activeOffenseId === offId && CheerSys.activeRequestId === rId && G.league === 'cpbl' && !G.gameOver) {
+            if (!endedManually && !CheerSys.pausedByUser && CheerSys.enabled && CheerSys.activeOffenseId === offId && CheerSys.activeRequestId === rId && isCheerLeagueSupported(G.league) && !G.gameOver) {
               CheerSys.pendingPlay = true;
             }
             updateCheerUi();
@@ -2089,7 +2110,7 @@ window.enterLeague = function(lg) {
           var evtTeamId = aud._teamId;
           var evtSrc = aud._targetSrc;
           if (!isHtmlEventValid(evtReqId, evtTeamId, evtSrc)) {
-            if (evtReqId !== CheerSys.htmlRequestId || CheerSys.pausedByUser || !CheerSys.enabled || G.league !== 'cpbl' || G.gameOver) {
+            if (evtReqId !== CheerSys.htmlRequestId || CheerSys.pausedByUser || !CheerSys.enabled || !isCheerLeagueSupported(G.league) || G.gameOver) {
               try { aud.pause(); } catch (pErr) {}
             }
             return;
@@ -2110,7 +2131,7 @@ window.enterLeague = function(lg) {
             return;
           }
           CheerSys.htmlPlayingConfirmed = false;
-          if (!CheerSys.pausedByUser && CheerSys.enabled && CheerSys.activeOffenseId === evtTeamId && CheerSys.activeRequestId === evtReqId && !CheerSys.usingWebAudio && G.league === 'cpbl' && !G.gameOver) {
+          if (!CheerSys.pausedByUser && CheerSys.enabled && CheerSys.activeOffenseId === evtTeamId && CheerSys.activeRequestId === evtReqId && !CheerSys.usingWebAudio && isCheerLeagueSupported(G.league) && !G.gameOver) {
             CheerSys.pendingPlay = true;
           }
           updateCheerUi();
@@ -2176,8 +2197,8 @@ window.enterLeague = function(lg) {
       }
       if (!stEl) return;
 
-      if (G.league !== 'cpbl') {
-        stEl.textContent = '🎶 應援曲：WBC模式已停用';
+      if (!isCheerLeagueSupported(G.league)) {
+        stEl.textContent = '🎶 應援曲：目前聯盟已停用';
         return;
       }
       if (!CheerSys.enabled) {
@@ -2188,7 +2209,7 @@ window.enterLeague = function(lg) {
         stEl.textContent = '🎶 應援曲：尚無曲目／已停止';
         return;
       }
-      var info = CPBL_CHEER_MAP[CheerSys.activeOffenseId];
+      var info = getCheerEntryByTeam(CheerSys.activeLeague || G.league, CheerSys.activeOffenseId);
       var lbl = info ? info.label : CheerSys.activeOffenseId;
       if (CheerSys.pausedByUser) {
         stEl.textContent = '⏸ 已暫停：' + lbl;
@@ -2211,6 +2232,7 @@ window.enterLeague = function(lg) {
       CheerSys.pausedByUser = false;
       if (clearActiveId) {
         CheerSys.activeOffenseId = null;
+        CheerSys.activeLeague = null;
       }
       stopWebCheerNode();
       stopHtmlCheerAudio(true);
@@ -2338,18 +2360,19 @@ window.enterLeague = function(lg) {
     var reqId = nextCheerRequestId();
     try {
       CheerSys.pausedByUser = false;
-      if (!CheerSys.enabled || G.league !== 'cpbl' || G.gameOver) {
+      if (!CheerSys.enabled || !isCheerLeagueSupported(G.league) || G.gameOver) {
         updateCheerUi();
         return;
       }
       var off = getOffTeam();
-      if (!off || !CPBL_CHEER_MAP[off.id]) {
+      var songEntry = off ? getCheerEntryByTeam(G.league, off.id) : null;
+      if (!off || !songEntry) {
         stopCheerSong(true);
         return;
       }
       CheerSys.activeOffenseId = off.id;
-      var targetSrc = CPBL_CHEER_MAP[off.id].src;
-      startHtmlOrWebCheer(off.id, targetSrc, reqId);
+      CheerSys.activeLeague = G.league;
+      startHtmlOrWebCheer(off.id, songEntry.src, reqId);
     } catch (e) {
       markCheerPlaybackFailed(CheerSys.activeOffenseId, '', e && e.message ? e.message : e, reqId);
     }
@@ -2385,7 +2408,7 @@ window.enterLeague = function(lg) {
 
   function syncOffenseCheerByTurn(forceWhenEnabled) {
     try {
-      if (G.league !== 'cpbl' || G.gameOver) {
+      if (!isCheerLeagueSupported(G.league) || G.gameOver) {
         stopCheerSong(true);
         return;
       }
@@ -2395,20 +2418,21 @@ window.enterLeague = function(lg) {
       }
       var off = getOffTeam();
       var newOffId = off ? off.id : null;
-      var songEntry = newOffId ? CPBL_CHEER_MAP[newOffId] : null;
+      var songEntry = newOffId ? getCheerEntryByTeam(G.league, newOffId) : null;
 
       if (!songEntry) {
         stopCheerSong(true);
         return;
       }
 
-      if (CheerSys.activeOffenseId === newOffId && !CheerSys.pausedByUser && !forceWhenEnabled && isCheerActuallyPlaying()) {
+      if (CheerSys.activeOffenseId === newOffId && CheerSys.activeLeague === G.league && !CheerSys.pausedByUser && !forceWhenEnabled && isCheerActuallyPlaying()) {
         updateCheerUi();
         return;
       }
 
       var reqId = nextCheerRequestId();
       CheerSys.activeOffenseId = newOffId;
+      CheerSys.activeLeague = G.league;
       CheerSys.pausedByUser = false;
       CheerSys.playError = false;
       startHtmlOrWebCheer(newOffId, songEntry.src, reqId);
@@ -2419,7 +2443,7 @@ window.enterLeague = function(lg) {
 
   function unlockCheerOnGesture() {
     try {
-      if (CheerSys.enabled && !CheerSys.pausedByUser && G.league === 'cpbl' && !G.gameOver) {
+      if (CheerSys.enabled && !CheerSys.pausedByUser && isCheerLeagueSupported(G.league) && !G.gameOver) {
         if (!isCheerActuallyPlaying() && CheerSys.activeOffenseId) {
           resumeCheerSong();
         }
@@ -2989,9 +3013,7 @@ window.enterLeague = function(lg) {
     lastEnterTs = now;
     try { playSfx('click'); } catch (e) {}
     G.league = (lg === 'wbc') ? 'wbc' : 'cpbl';
-    if (G.league !== 'cpbl') {
-      stopCheerSong(true);
-    }
+
     G.awayIdx = 0;
     G.homeIdx = 1;
     try { persistSave(); } catch (e) {}
@@ -4810,3 +4832,4 @@ if ("serviceWorker" in navigator) {
 </script>
 </body>
 </html>
+目前顯示的是「index-v9-full.html」。
