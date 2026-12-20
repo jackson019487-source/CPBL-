@@ -1219,10 +1219,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="CPBL 2026">
-<link rel="manifest" href="./manifest.json?v=10">
-<link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png?v=10">
-<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=10">
-<link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png?v=10">
+<link rel="manifest" href="./manifest.json?v=11">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png?v=11">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=11">
+<link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png?v=11">
 <script>
 window.enterLeague = function(lg) {
   try {
@@ -1763,10 +1763,12 @@ window.enterLeague = function(lg) {
   };
 
   var WBC_CHEER_MAP = {
-    taiwan: { label: '中華隊',     src: './music/Taiwan.mp3' },
-    japan:  { label: '日本武士隊', src: './music/Japan.mp3' },
-    korea:  { label: '韓國隊',     src: './music/Korea.mp3' },
-    usa:    { label: '美國隊',     src: './music/America.mp3' }
+    taiwan:    { label: '中華隊',     src: './music/Taiwan.mp3' },
+    japan:     { label: '日本武士隊', src: './music/Japan.mp3' },
+    korea:     { label: '韓國隊',     src: './music/Korea.mp3' },
+    usa:       { label: '美國隊',     src: './music/America.mp3' },
+    dominican: { label: '多明尼加',   src: './music/Dominican.mp3' },
+    venezuela: { label: '委內瑞拉',   src: './music/Venezuela.mp3' }
   };
 
   function getCheerEntryByTeam(league, teamId) {
@@ -1891,6 +1893,13 @@ window.enterLeague = function(lg) {
       return;
     }
 
+    var entry = getCheerEntryByTeam(G.league, targetTeam);
+    var lbl = entry ? entry.label : targetTeam;
+    if (isCurrent && CheerSys.enabled && !CheerSys.pausedByUser && !G.gameOver) {
+      if (startSynthCheerFallback(targetTeam, lbl, reqId || CheerSys.activeRequestId)) {
+        return;
+      }
+    }
     if (CheerSys.webPlayingTeamId === targetTeam || (!CheerSys.htmlPlayingConfirmed && CheerSys.usingWebAudio)) {
       stopWebCheerNode();
     }
@@ -2417,9 +2426,68 @@ window.enterLeague = function(lg) {
     updateCheerUi();
   }
 
+  function startSynthCheerFallback(offId, label, reqId) {
+    try {
+      if (isCheerRequestStale(reqId, offId)) return false;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      if (!audioCtx || audioCtx.state === 'closed') audioCtx = new AC();
+      if (audioCtx.state === 'suspended') {
+        try { audioCtx.resume(); } catch (e) {}
+      }
+      stopWebCheerNode();
+      stopHtmlCheerAudio(true);
+
+      var gainNode = audioCtx.createGain();
+      gainNode.gain.setValueAtTime(Math.max(0.03, CheerSys.volume * 0.25), audioCtx.currentTime);
+      gainNode.connect(audioCtx.destination);
+
+      var notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 659.25];
+      var step = 0;
+      var intervalId = setInterval(function() {
+        if (isCheerRequestStale(reqId, offId) || !CheerSys.usingWebAudio || CheerSys.webPlayingTeamId !== offId) {
+          clearInterval(intervalId);
+          return;
+        }
+        try {
+          var osc = audioCtx.createOscillator();
+          var g = audioCtx.createGain();
+          var now = audioCtx.currentTime;
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(notes[step % notes.length], now);
+          g.gain.setValueAtTime(Math.max(0.02, CheerSys.volume * 0.22), now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.connect(g);
+          g.connect(gainNode);
+          osc.start(now);
+          osc.stop(now + 0.23);
+          step += 1;
+        } catch (err) {}
+      }, 260);
+
+      CheerSys.webGain = gainNode;
+      CheerSys.webSource = {
+        _manualStop: false,
+        onended: null,
+        stop: function() { clearInterval(intervalId); },
+        disconnect: function() { clearInterval(intervalId); }
+      };
+      CheerSys.webNodeActive = true;
+      CheerSys.webPlayingTeamId = offId;
+      CheerSys.usingWebAudio = true;
+      CheerSys.htmlPlayingConfirmed = false;
+      CheerSys.playError = false;
+      CheerSys.pendingPlay = false;
+      updateCheerUi();
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
   function syncOffenseCheerByTurn(forceWhenEnabled) {
     try {
-      if (!isCheerLeagueSupported(G.league) || G.gameOver) {
+      if (G.gameOver) {
         stopCheerSong(true);
         return;
       }
@@ -2431,6 +2499,9 @@ window.enterLeague = function(lg) {
       var newOffId = off ? off.id : null;
       var songEntry = newOffId ? getCheerEntryByTeam(G.league, newOffId) : null;
 
+      if (!songEntry && newOffId) {
+        songEntry = { label: off.name || newOffId, src: './music/' + newOffId + '.mp3' };
+      }
       if (!songEntry) {
         stopCheerSong(true);
         return;
