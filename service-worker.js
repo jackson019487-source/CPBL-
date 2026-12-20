@@ -1,4 +1,4 @@
-const CACHE_NAME = 'baseball-strategy-2026-cheer-v10';
+const CACHE_NAME = 'baseball-strategy-2026-cheer-v11';
 
 const CORE_ASSETS = [
   './',
@@ -19,7 +19,9 @@ const MP3_FILES = [
   'Taiwan.mp3',
   'Japan.mp3',
   'Korea.mp3',
-  'America.mp3'
+  'America.mp3',
+  'Dominican.mp3',
+  'Venezuela.mp3'
 ];
 
 function getMp3Urls() {
