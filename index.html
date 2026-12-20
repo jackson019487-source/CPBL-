@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<title>策略投打對決</title>
+<title>CPBL 2026 & WBC 2026 策略投打對決・雙聯盟旗艦版</title>
 <style>
   :root {
     --bg: #050912;
@@ -1219,10 +1219,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="CPBL 2026">
-<link rel="manifest" href="./manifest.json?v=11">
-<link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png?v=11">
-<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=11">
-<link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png?v=11">
+<link rel="manifest" href="./manifest.json?v=12">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png?v=12">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=12">
+<link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png?v=12">
 <script>
 window.enterLeague = function(lg) {
   try {
@@ -1775,9 +1775,30 @@ window.enterLeague = function(lg) {
     if (!teamId) return null;
     var lg = normalizeCheerLeague(league);
     var tid = String(teamId).trim().toLowerCase();
-    if (lg === 'wbc') return WBC_CHEER_MAP[tid] || CPBL_CHEER_MAP[tid] || null;
-    if (lg === 'cpbl') return CPBL_CHEER_MAP[tid] || WBC_CHEER_MAP[tid] || null;
-    return WBC_CHEER_MAP[tid] || CPBL_CHEER_MAP[tid] || null;
+    var mapped = (lg === 'wbc')
+      ? (WBC_CHEER_MAP[tid] || CPBL_CHEER_MAP[tid])
+      : (CPBL_CHEER_MAP[tid] || WBC_CHEER_MAP[tid]);
+    if (mapped) return mapped;
+
+    // 動態支援使用者自行新增的隊伍（從 LEAGUES 陣列或隊伍物件中尋找）
+    try {
+      var off = getOffTeam();
+      if (off && String(off.id || '').trim().toLowerCase() === tid) {
+        var customSrc = off.cheerSrc || off.music || ('./music/' + off.id + '.mp3');
+        return { label: off.name || off.id, src: customSrc };
+      }
+      var pools = [LEAGUES.wbc && LEAGUES.wbc.teams, LEAGUES.cpbl && LEAGUES.cpbl.teams];
+      for (var pi = 0; pi < pools.length; pi++) {
+        var arr = pools[pi] || [];
+        for (var ti = 0; ti < arr.length; ti++) {
+          if (String(arr[ti].id || '').trim().toLowerCase() === tid) {
+            var cSrc = arr[ti].cheerSrc || arr[ti].music || ('./music/' + arr[ti].id + '.mp3');
+            return { label: arr[ti].name || arr[ti].id, src: cSrc };
+          }
+        }
+      }
+    } catch (e) {}
+    return { label: teamId, src: './music/' + teamId + '.mp3' };
   }
 
   function normalizeCheerLeague(league) {
@@ -2220,8 +2241,14 @@ window.enterLeague = function(lg) {
         return;
       }
       if (!CheerSys.activeOffenseId) {
-        stEl.textContent = '🎶 應援曲：尚無曲目／已停止';
-        return;
+        var curOff = null;
+        try { curOff = getOffTeam(); } catch (e) {}
+        if (curOff && curOff.id) {
+          CheerSys.activeOffenseId = curOff.id;
+        } else {
+          stEl.textContent = '🎶 應援曲：待命就緒';
+          return;
+        }
       }
       var info = getCheerEntryByTeam(CheerSys.activeLeague || G.league, CheerSys.activeOffenseId);
       var lbl = info ? info.label : CheerSys.activeOffenseId;
