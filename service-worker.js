@@ -1,4 +1,4 @@
-const CACHE_NAME = 'baseball-strategy-2026-cheer-v9';
+const CACHE_NAME = 'baseball-strategy-2026-cheer-v10';
 
 const CORE_ASSETS = [
   './',
@@ -129,12 +129,20 @@ self.addEventListener('fetch', (event) => {
     const normalizedUrl = url.origin + url.pathname;
     event.respondWith(
       (async () => {
-        const cache = await caches.open(CACHE_NAME);
-        const cached = await cache.match(normalizedUrl);
-        if (cached) {
-          return buildRangeResponse(request, cached.clone());
-        }
         try {
+          const cache = await caches.open(CACHE_NAME);
+          let cached = await cache.match(normalizedUrl);
+          if (!cached) {
+            cached = await cache.match(request, { ignoreSearch: true });
+          }
+          if (!cached) {
+            const decodedPath = decodeURIComponent(url.pathname);
+            const encodedPath = encodeURI(decodedPath);
+            cached = await cache.match(url.origin + encodedPath) || await cache.match(url.origin + decodedPath);
+          }
+          if (cached) {
+            return await buildRangeResponse(request, cached.clone());
+          }
           const netRes = await fetch(normalizedUrl);
           if (netRes && netRes.ok) {
             const buf = await netRes.arrayBuffer();
@@ -146,8 +154,10 @@ self.addEventListener('fetch', (event) => {
                 'Accept-Ranges': 'bytes'
               }
             });
-            await cache.put(normalizedUrl, storeRes.clone());
-            return buildRangeResponse(request, storeRes);
+            try {
+              await cache.put(normalizedUrl, storeRes.clone());
+            } catch (putErr) {}
+            return await buildRangeResponse(request, storeRes);
           }
           return netRes;
         } catch (err) {
