@@ -1219,10 +1219,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="CPBL 2026">
-<link rel="manifest" href="./manifest.json?v=8">
-<link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png?v=8">
-<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=8">
-<link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png?v=8">
+<link rel="manifest" href="./manifest.json?v=10">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png?v=10">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=10">
+<link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png?v=10">
 <script>
 window.enterLeague = function(lg) {
   try {
@@ -1771,13 +1771,23 @@ window.enterLeague = function(lg) {
 
   function getCheerEntryByTeam(league, teamId) {
     if (!teamId) return null;
-    if (league === 'cpbl') return CPBL_CHEER_MAP[teamId] || null;
-    if (league === 'wbc') return WBC_CHEER_MAP[teamId] || null;
+    var lg = normalizeCheerLeague(league);
+    var tid = String(teamId).trim().toLowerCase();
+    if (lg === 'cpbl') return CPBL_CHEER_MAP[tid] || null;
+    if (lg === 'wbc') return WBC_CHEER_MAP[tid] || null;
     return null;
   }
 
+  function normalizeCheerLeague(league) {
+    var lg = String(league || '').trim().toLowerCase();
+    if (lg === 'wbc') return 'wbc';
+    if (lg === 'cpbl') return 'cpbl';
+    return lg;
+  }
+
   function isCheerLeagueSupported(league) {
-    return league === 'cpbl' || league === 'wbc';
+    var lg = normalizeCheerLeague(league);
+    return lg === 'cpbl' || lg === 'wbc';
   }
 
   var CheerSys = {
@@ -1840,6 +1850,8 @@ window.enterLeague = function(lg) {
       } catch (e) {}
     }
   }
+
+  var audioCtx = null;
 
   function isCheerActuallyPlaying() {
     var webPlaying = !!(
@@ -2257,10 +2269,13 @@ window.enterLeague = function(lg) {
 
   function startHtmlOrWebCheer(offId, targetSrc, reqId) {
     stopWebCheerNode();
-    stopHtmlCheerAudio(true);
+    stopHtmlCheerAudio(false);
 
     var aud = ensureCheerAudio();
     if (!aud) {
+      CheerSys.htmlRequestId = 0;
+      CheerSys.htmlTeamId = null;
+      CheerSys.htmlSrc = '';
       playMp3ViaWebAudio(offId, targetSrc, reqId);
       return;
     }
@@ -2280,6 +2295,9 @@ window.enterLeague = function(lg) {
     try {
       aud.src = targetSrc;
       aud.volume = CheerSys.volume;
+      if (typeof aud.load === 'function') {
+        aud.load();
+      }
     } catch (srcErr) {
       console.warn('[CheerSys] 設定 HTMLAudio src 失敗，改用 Web Audio API 播放 MP3', {
         requestId: reqId,
@@ -2430,9 +2448,13 @@ window.enterLeague = function(lg) {
         return;
       }
 
-      var reqId = nextCheerRequestId();
       CheerSys.activeOffenseId = newOffId;
       CheerSys.activeLeague = G.league;
+      if (CheerSys.pausedByUser && !forceWhenEnabled) {
+        updateCheerUi();
+        return;
+      }
+      var reqId = nextCheerRequestId();
       CheerSys.pausedByUser = false;
       CheerSys.playError = false;
       startHtmlOrWebCheer(newOffId, songEntry.src, reqId);
@@ -2451,7 +2473,6 @@ window.enterLeague = function(lg) {
     } catch (e) {}
   }
 
-  var audioCtx = null;
   function playSfx(type) {
     if (!G.sound) return;
     try {
@@ -2857,7 +2878,7 @@ window.enterLeague = function(lg) {
 
   function badgeHtml(team) {
     if (!team) return '';
-    if (team.flag) return '<span>' + team.flag + '</span>';
+    if (team.flag) return '<span class="team-flag" style="font-size:1.15em;line-height:1;display:inline-flex;align-items:center;">' + team.flag + '</span>';
     return '<i class="team-dot" style="background:' + (team.color || '#38bdf8') + ';"></i>';
   }
 
@@ -4832,4 +4853,3 @@ if ("serviceWorker" in navigator) {
 </script>
 </body>
 </html>
-目前顯示的是「index-v9-full.html」。
